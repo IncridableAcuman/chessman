@@ -145,7 +145,11 @@ fun RegisterScreen(
                         leadingIcon = ChessmanIcons.Person,
                         errorMessage = uiState.usernameError?.asString(),
                         enabled = !uiState.isLoading,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Next,
+                        ),
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) },
                         ),

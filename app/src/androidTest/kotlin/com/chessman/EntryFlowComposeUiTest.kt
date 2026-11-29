@@ -4,7 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
@@ -13,18 +16,29 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import com.chessman.core.auth.PendingBackendAuthGateway
 import com.chessman.core.common.UiText
 import com.chessman.core.designsystem.chess.ChessBoardPreview
 import com.chessman.core.designsystem.component.ChessmanDialog
 import com.chessman.core.designsystem.component.ChessmanPasswordField
 import com.chessman.core.designsystem.theme.ChessmanTheme
+import com.chessman.core.entry.EntryPreferencesRepository
+import com.chessman.core.entry.EntrySessionState
 import com.chessman.domain.model.ChessBoard
 import com.chessman.presentation.auth.login.LoginScreen
 import com.chessman.presentation.auth.login.LoginUiState
+import com.chessman.presentation.auth.register.RegisterRoute
 import com.chessman.presentation.auth.register.RegisterScreen
 import com.chessman.presentation.auth.register.RegisterUiState
+import com.chessman.presentation.auth.register.RegisterViewModel
 import com.chessman.presentation.onboarding.OnboardingScreen
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -193,6 +207,97 @@ class EntryFlowComposeUiTest {
     }
 
     @Test
+    fun registerUsernameReceivesFocusAcceptsInputAndDisplaysText() {
+        val viewModel = createRegisterViewModel()
+
+        composeRule.setContent {
+            ChessmanTheme(darkTheme = true) {
+                RegisterRoute(
+                    onNavigateBackToLogin = {},
+                    onNavigateToHome = {},
+                    viewModel = viewModel,
+                )
+            }
+        }
+
+        val activity = composeRule.activity
+        val usernameField = composeRule.onNodeWithText(activity.getString(R.string.register_username_label))
+        val emailField = composeRule.onNodeWithText(activity.getString(R.string.register_email_label))
+
+        usernameField.performClick()
+        usernameField.assertIsFocused()
+        usernameField.performTextInput("grandmaster_01")
+
+        usernameField.assert(hasText("grandmaster_01"))
+        assertEquals("grandmaster_01", viewModel.uiState.value.username)
+
+        // Pressing IME Next advances focus to the Email field; tapping Username restores focus.
+        usernameField.performImeAction()
+        usernameField.assertIsNotFocused()
+        emailField.assertIsFocused()
+
+        usernameField.performClick()
+        usernameField.assertIsFocused()
+        usernameField.assert(hasText("grandmaster_01"))
+    }
+
+    @Test
+    fun registerUsernameValidationRejectsInvalidAndAcceptsValidInput() {
+        val viewModel = createRegisterViewModel()
+
+        composeRule.setContent {
+            ChessmanTheme(darkTheme = false) {
+                RegisterRoute(
+                    onNavigateBackToLogin = {},
+                    onNavigateToHome = {},
+                    viewModel = viewModel,
+                )
+            }
+        }
+
+        val activity = composeRule.activity
+        val usernameField = composeRule.onNodeWithText(activity.getString(R.string.register_username_label))
+        val emailField = composeRule.onNodeWithText(activity.getString(R.string.register_email_label))
+        val passwordField = composeRule.onNodeWithText(activity.getString(R.string.register_password_label))
+        val confirmField = composeRule.onNodeWithText(activity.getString(R.string.register_confirm_password_label))
+        val registerButton = composeRule.onNode(
+            hasText(activity.getString(R.string.register_button)) and hasClickAction(),
+        )
+
+        // Empty submit shows required username validation error.
+        registerButton.performScrollTo().performClick()
+        composeRule.onNodeWithText(activity.getString(R.string.validation_username_required)).assertIsDisplayed()
+
+        // Invalid username triggers format validation error.
+        usernameField.performScrollTo().performClick()
+        usernameField.performTextInput("a!")
+        registerButton.performScrollTo().performClick()
+        composeRule.onNodeWithText(activity.getString(R.string.validation_username_invalid)).assertIsDisplayed()
+
+        // Valid username clears error and allows form submission to reach backend-pending state.
+        usernameField.performScrollTo().performClick()
+        usernameField.performTextClearance()
+        usernameField.performTextInput("chess_player_01")
+        usernameField.assert(hasText("chess_player_01"))
+        composeRule.onNodeWithText(activity.getString(R.string.validation_username_invalid)).assertDoesNotExist()
+
+        emailField.performScrollTo().performClick()
+        emailField.performTextInput("player@chessman.app")
+        passwordField.performScrollTo().performClick()
+        passwordField.performTextInput("Chess2026")
+        confirmField.performScrollTo().performClick()
+        confirmField.performTextInput("Chess2026")
+        composeRule.onNodeWithText(activity.getString(R.string.register_terms_label))
+            .performScrollTo()
+            .performClick()
+
+        registerButton.performScrollTo().performClick()
+        composeRule.onNodeWithText(activity.getString(R.string.auth_backend_unavailable_title))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun dialogRendersConfirmAndDismissActions() {
         var confirmed = false
         composeRule.setContent {
@@ -211,5 +316,21 @@ class EntryFlowComposeUiTest {
         composeRule.onNodeWithText("Confirm Action").assertIsDisplayed()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_confirm)).performClick()
         assertTrue(confirmed)
+    }
+
+    private fun createRegisterViewModel(): RegisterViewModel {
+        val fakeEntryRepo = object : EntryPreferencesRepository {
+            private val state = MutableStateFlow(EntrySessionState())
+            override val entryState: Flow<EntrySessionState> = state
+            override suspend fun setOnboardingCompleted(completed: Boolean) = Unit
+            override suspend fun saveGuestSession(rememberedIdentifier: String?) = Unit
+            override suspend fun updateRememberedIdentifier(identifier: String?) = Unit
+            override suspend fun setDarkThemeOverride(darkTheme: Boolean?) = Unit
+            override suspend fun clearSession() = Unit
+        }
+        return RegisterViewModel(
+            authGateway = PendingBackendAuthGateway(),
+            entryPreferencesRepository = fakeEntryRepo,
+        )
     }
 }
