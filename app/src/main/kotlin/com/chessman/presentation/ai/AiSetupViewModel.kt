@@ -74,11 +74,7 @@ class AiSetupViewModel @Inject constructor(
                         PieceColor.WHITE -> AiColorChoice.WHITE
                         PieceColor.BLACK -> AiColorChoice.BLACK
                     },
-                    selectedTimeControl = TimeControlOption.fromMinutes(
-                        saved.lastAiTimeControlMinutes ?: AppSettings.DEFAULT_AI_TIME_CONTROL_MINUTES.takeIf {
-                            saved.lastAiTimeControlMinutes != null
-                        },
-                    ),
+                    selectedTimeControl = TimeControlOption.fromMinutes(saved.lastAiTimeControlMinutes),
                 )
             }
         }

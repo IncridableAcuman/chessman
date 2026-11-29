@@ -26,6 +26,7 @@ import com.chessman.domain.rules.PgnFormatter
 import com.chessman.domain.usecase.AgreeDrawUseCase
 import com.chessman.domain.usecase.ClaimDrawUseCase
 import com.chessman.domain.usecase.CreateGameUseCase
+import com.chessman.domain.usecase.EnsureLocalPlayerUseCase
 import com.chessman.domain.usecase.FindBestAiMoveUseCase
 import com.chessman.domain.usecase.GetLegalMovesUseCase
 import com.chessman.domain.usecase.MakeMoveUseCase
@@ -70,6 +71,7 @@ class GameViewModel @Inject constructor(
     private val clockTicker: GameClockTicker,
     private val findBestAiMoveUseCase: FindBestAiMoveUseCase,
     private val chessEngineGateway: ChessEngineGateway,
+    private val ensureLocalPlayerUseCase: EnsureLocalPlayerUseCase,
 ) : ViewModel() {
 
     private val actionMutex = Mutex()
@@ -726,10 +728,14 @@ class GameViewModel @Inject constructor(
         currentGame = snapshotToSave
         _uiState.update { it.copy(isSaving = true) }
 
+        val nowEpoch = timeProvider.currentTimeMillis()
+        val localPlayerId = resolveLocalPlayerId(nowEpoch)
+
         when (
             savedGameRepository.saveGame(
                 game = snapshotToSave,
-                savedAtEpochMillis = timeProvider.currentTimeMillis(),
+                localPlayerId = localPlayerId,
+                savedAtEpochMillis = nowEpoch,
             )
         ) {
             is DomainResult.Success -> {
@@ -810,9 +816,11 @@ class GameViewModel @Inject constructor(
 
         val pgn = PgnFormatter.format(terminalGame)
         val durationMillis = accumulatedPlayDurationMs.coerceAtLeast(0L)
+        val localPlayerId = resolveLocalPlayerId(terminalGame.updatedAtEpochMillis)
         when (
             savedGameRepository.completeGame(
                 game = terminalGame,
+                localPlayerId = localPlayerId,
                 pgn = pgn,
                 durationMillis = durationMillis,
             )
@@ -826,6 +834,12 @@ class GameViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun resolveLocalPlayerId(nowEpochMillis: Long): String? =
+        when (val result = ensureLocalPlayerUseCase(timestampEpochMillis = nowEpochMillis)) {
+            is DomainResult.Success -> result.value.id
+            is DomainResult.Failure -> null
+        }
 
     private fun pauseActiveClockForModalLocked() {
         val game = currentGame ?: return

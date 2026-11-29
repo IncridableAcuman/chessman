@@ -18,6 +18,7 @@ import com.chessman.domain.model.ChessPosition
 import com.chessman.domain.model.DrawReason
 import com.chessman.domain.model.GameMode
 import com.chessman.domain.model.GameStatus
+import com.chessman.domain.model.LocalPlayerProfile
 import com.chessman.domain.model.PieceColor
 import com.chessman.domain.model.PieceTheme
 import com.chessman.domain.model.PieceType
@@ -25,11 +26,13 @@ import com.chessman.domain.model.SavedGameSummary
 import com.chessman.domain.model.Square
 import com.chessman.domain.model.WinReason
 import com.chessman.domain.repository.AppSettingsRepository
+import com.chessman.domain.repository.LocalPlayerRepository
 import com.chessman.domain.repository.SavedGameRepository
 import com.chessman.domain.rules.FenCodec
 import com.chessman.domain.usecase.AgreeDrawUseCase
 import com.chessman.domain.usecase.ClaimDrawUseCase
 import com.chessman.domain.usecase.CreateGameUseCase
+import com.chessman.domain.usecase.EnsureLocalPlayerUseCase
 import com.chessman.domain.usecase.FindBestAiMoveUseCase
 import com.chessman.domain.usecase.GetLegalMovesUseCase
 import com.chessman.domain.usecase.MakeMoveUseCase
@@ -69,6 +72,7 @@ class GameViewModelTest {
     private lateinit var savedGameRepo: FakeSavedGameRepository
     private lateinit var settingsRepo: FakeAppSettingsRepository
     private lateinit var engineGateway: FakeChessEngineGateway
+    private lateinit var localPlayerRepo: FakeLocalPlayerRepository
 
     @Before
     fun setUp() {
@@ -78,6 +82,7 @@ class GameViewModelTest {
         savedGameRepo = FakeSavedGameRepository()
         settingsRepo = FakeAppSettingsRepository()
         engineGateway = FakeChessEngineGateway()
+        localPlayerRepo = FakeLocalPlayerRepository()
     }
 
     @After
@@ -101,6 +106,7 @@ class GameViewModelTest {
         clockTicker = ticker,
         findBestAiMoveUseCase = FindBestAiMoveUseCase(engineGateway),
         chessEngineGateway = engineGateway,
+        ensureLocalPlayerUseCase = EnsureLocalPlayerUseCase(localPlayerRepo),
     )
 
     private fun square(algebraic: String): Square = Square.fromAlgebraic(algebraic)
@@ -765,6 +771,35 @@ class GameViewModelTest {
             assertEquals(callsAfterPromotion, engineGateway.findBestMoveCalls)
         }
 
+    @Test
+    fun `saving and completing games ensures local player and attaches localPlayerId`() = runTest(testDispatcher) {
+        engineGateway.queuedResults.addLast(DomainResult.Success(EngineSearchResult(bestMoveUci = "e7e5")))
+
+        val vm = createViewModel()
+        vm.startOrRestore(
+            GameLaunchRequest(
+                mode = GameMode.VS_AI,
+                aiDifficulty = ChessDifficulty.MEDIUM,
+                humanColor = PieceColor.WHITE,
+            ),
+        )
+        advanceUntilIdle()
+
+        vm.onEvent(GameUiEvent.SquareTapped(square("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(square("e4")))
+        advanceUntilIdle()
+
+        vm.onEvent(GameUiEvent.ConfirmSaveAndExit)
+        advanceUntilIdle()
+        assertEquals(LocalPlayerProfile.DEFAULT_ID, savedGameRepo.savedLocalPlayerIds.single())
+
+        vm.onEvent(GameUiEvent.RequestResignDialog)
+        vm.onEvent(GameUiEvent.ConfirmResign)
+        advanceUntilIdle()
+        assertEquals(LocalPlayerProfile.DEFAULT_ID, savedGameRepo.completedLocalPlayerIds.single())
+        assertNotNull((localPlayerRepo.getLocalPlayer() as DomainResult.Success).value)
+    }
+
     private class FakeChessEngineGateway : ChessEngineGateway {
         val deferredResponses = ArrayDeque<CompletableDeferred<DomainResult<EngineSearchResult>>>()
         val queuedResults = ArrayDeque<DomainResult<EngineSearchResult>>()
@@ -819,6 +854,8 @@ class GameViewModelTest {
         private val stored = linkedMapOf<String, ChessGame>()
         private val summariesFlow = MutableStateFlow<DomainResult<List<SavedGameSummary>>>(DomainResult.Success(emptyList()))
         val completeCalls = mutableListOf<ChessGame>()
+        val savedLocalPlayerIds = mutableListOf<String?>()
+        val completedLocalPlayerIds = mutableListOf<String?>()
 
         override fun observeSavedGames(): Flow<DomainResult<List<SavedGameSummary>>> = summariesFlow.asStateFlow()
 
@@ -827,6 +864,7 @@ class GameViewModelTest {
             localPlayerId: String?,
             savedAtEpochMillis: Long,
         ): DomainResult<Unit> {
+            savedLocalPlayerIds.add(localPlayerId)
             stored[game.id] = game
             emitSummaries()
             return DomainResult.Success(Unit)
@@ -850,6 +888,7 @@ class GameViewModelTest {
             pgn: String?,
             durationMillis: Long?,
         ): DomainResult<Unit> {
+            completedLocalPlayerIds.add(localPlayerId)
             completeCalls.add(game)
             stored.remove(game.id)
             emitSummaries()
@@ -917,6 +956,25 @@ class GameViewModelTest {
         }
         override suspend fun resetSettings() {
             state.value = AppSettings()
+        }
+    }
+
+    private class FakeLocalPlayerRepository : LocalPlayerRepository {
+        private val playerFlow = MutableStateFlow<DomainResult<LocalPlayerProfile?>>(DomainResult.Success(null))
+
+        override fun observeLocalPlayer(playerId: String): Flow<DomainResult<LocalPlayerProfile?>> = playerFlow.asStateFlow()
+
+        override suspend fun getLocalPlayer(playerId: String): DomainResult<LocalPlayerProfile?> =
+            playerFlow.value
+
+        override suspend fun saveLocalPlayer(profile: LocalPlayerProfile): DomainResult<Unit> {
+            playerFlow.value = DomainResult.Success(profile)
+            return DomainResult.Success(Unit)
+        }
+
+        override suspend fun deleteLocalPlayer(playerId: String): DomainResult<Unit> {
+            playerFlow.value = DomainResult.Success(null)
+            return DomainResult.Success(Unit)
         }
     }
 }

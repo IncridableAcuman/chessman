@@ -3,7 +3,10 @@ package com.chessman.engine.jni
 import android.content.Context
 import com.chessman.engine.EngineCapabilities
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.security.DigestInputStream
+import java.security.MessageDigest
 
 /**
  * Raw line-oriented transport between [StockfishChessEngineGateway] and the native engine.
@@ -30,13 +33,28 @@ class StockfishJniTransport(
         val nnueDir = File(appContext.filesDir, "nnue").apply { mkdirs() }
         val targetFile = File(nnueDir, EngineCapabilities.DEFAULT_NNUE_FILE)
 
-        if (!targetFile.exists() || targetFile.length() != EngineCapabilities.DEFAULT_NNUE_SIZE_BYTES) {
+        val isExistingValid = targetFile.exists() &&
+            targetFile.length() == EngineCapabilities.DEFAULT_NNUE_SIZE_BYTES &&
+            computeSha256(targetFile) == EngineCapabilities.DEFAULT_NNUE_SHA256
+
+        if (!isExistingValid) {
             val tempFile = File(nnueDir, "${EngineCapabilities.DEFAULT_NNUE_FILE}.tmp")
-            appContext.assets.open(EngineCapabilities.DEFAULT_NNUE_ASSET_PATH).use { input ->
-                FileOutputStream(tempFile).use { output ->
-                    input.copyTo(output, bufferSize = 64 * 1024)
-                    output.fd.sync()
+            val digest = MessageDigest.getInstance("SHA-256")
+            appContext.assets.open(EngineCapabilities.DEFAULT_NNUE_ASSET_PATH).use { rawInput ->
+                DigestInputStream(rawInput, digest).use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        input.copyTo(output, bufferSize = 64 * 1024)
+                        output.fd.sync()
+                    }
                 }
+            }
+            val actualSha256 = digest.digest().toHexStringLower()
+            if (actualSha256 != EngineCapabilities.DEFAULT_NNUE_SHA256) {
+                tempFile.delete()
+                error(
+                    "Corrupt NNUE asset ${EngineCapabilities.DEFAULT_NNUE_FILE}: " +
+                        "expected SHA-256 ${EngineCapabilities.DEFAULT_NNUE_SHA256}, got $actualSha256",
+                )
             }
             if (targetFile.exists()) {
                 targetFile.delete()
@@ -48,6 +66,22 @@ class StockfishJniTransport(
         }
         return targetFile.absolutePath
     }
+
+    private fun computeSha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        FileInputStream(file).use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().toHexStringLower()
+    }
+
+    private fun ByteArray.toHexStringLower(): String =
+        joinToString(separator = "") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
     override fun start(): Boolean {
         StockfishNativeBridge.ensureLoaded()

@@ -49,18 +49,24 @@ class MainActivity : ComponentActivity() {
                 initialValue = EntrySessionState(),
             )
             val appSettings by appSettingsRepository.settings.collectAsStateWithLifecycle(
-                initialValue = AppSettings(),
+                initialValue = null,
             )
 
-            LaunchedEffect(appSettings.language) {
-                val selectedTag = appSettings.language.tag
-                if (AppLocaleController.storedLanguageTag(this@MainActivity) != selectedTag) {
+            LaunchedEffect(appSettings?.language) {
+                val selectedLanguage = appSettings?.language ?: return@LaunchedEffect
+                val selectedTag = selectedLanguage.tag
+                val storedTag = AppLocaleController.storedLanguageTag(this@MainActivity)
+                if (storedTag != selectedTag) {
                     AppLocaleController.persistLanguageTag(this@MainActivity, selectedTag)
-                    recreate()
+                    val activeLanguage = resources.configuration.locales.get(0)?.language
+                    if (storedTag != null || activeLanguage != selectedTag) {
+                        recreate()
+                    }
                 }
             }
 
-            val useDarkTheme = when (appSettings.themeMode) {
+            val resolvedSettings = appSettings ?: AppSettings()
+            val useDarkTheme = when (resolvedSettings.themeMode) {
                 AppThemeMode.LIGHT -> false
                 AppThemeMode.DARK -> true
                 AppThemeMode.SYSTEM -> entryState.darkThemeOverride ?: isSystemInDarkTheme()

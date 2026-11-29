@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude the 98.5 MB extracted Stockfish NNUE asset; it is re-extracted on demand. -->
+    <exclude domain="file" path="nnue" />
+</full-backup-content>

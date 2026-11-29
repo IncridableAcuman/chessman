@@ -7,10 +7,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.chessman.core.common.UiText
 import com.chessman.core.designsystem.chess.ChessBoardPreview
 import com.chessman.core.designsystem.component.ChessmanDialog
@@ -144,7 +147,11 @@ class EntryFlowComposeUiTest {
         }
 
         val activity = composeRule.activity
-        composeRule.onNodeWithText(activity.getString(R.string.register_button)).performClick()
+        composeRule.onNode(
+            hasText(activity.getString(R.string.register_button)) and hasClickAction(),
+        )
+            .performScrollTo()
+            .performClick()
         assertTrue(submitted)
     }
 

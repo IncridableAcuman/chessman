@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -127,7 +129,9 @@ class AiFlowComposeUiTest {
 
         composeRule.onNodeWithTag("chessboard").assertIsDisplayed()
         val activity = composeRule.activity
-        composeRule.onNodeWithText(activity.getString(R.string.game_ai_thinking)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(activity.getString(R.string.game_ai_thinking))
+            .onFirst()
+            .assertIsDisplayed()
 
         assertEquals(ChessDifficulty.HARD, navigatedDifficulty)
         assertEquals(PieceColor.BLACK, navigatedColor)

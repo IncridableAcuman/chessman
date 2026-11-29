@@ -126,13 +126,15 @@ class StockfishChessEngineGateway(
     }
 
     override suspend fun shutdown() {
-        if (isSearching) {
-            withContext(ioDispatcher) {
-                transport.sendCommand(UciProtocolCodec.CMD_STOP)
+        withContext(NonCancellable) {
+            if (isSearching) {
+                withContext(ioDispatcher) {
+                    transport.sendCommand(UciProtocolCodec.CMD_STOP)
+                }
             }
-        }
-        operationMutex.withLock {
-            shutdownLocked()
+            operationMutex.withLock {
+                shutdownLocked()
+            }
         }
     }
 

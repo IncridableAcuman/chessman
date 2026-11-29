@@ -1,7 +1,6 @@
 package com.chessman.presentation.auth.login
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -189,10 +189,11 @@ fun LoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
-                            .clickable(
+                            .toggleable(
+                                value = uiState.rememberMe,
                                 enabled = !uiState.isLoading,
                                 role = Role.Checkbox,
-                                onClick = { onRememberMeChanged(!uiState.rememberMe) },
+                                onValueChange = onRememberMeChanged,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

@@ -153,6 +153,8 @@ class ChessmanDatabaseDaoTest {
 
     @Test
     fun savedGameForeignKeysAndTransactionsBehaveAtomically() = runTest {
+        playerDao.upsert(LocalPlayerEntity("local_player", "Guest", null, 100L, 100L))
+
         val orphanSaved = SavedGameEntity(
             gameId = "missing_parent",
             currentFen = ChessPosition.INITIAL_FEN,

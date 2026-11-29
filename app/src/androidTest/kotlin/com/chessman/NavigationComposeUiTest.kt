@@ -2,6 +2,8 @@ package com.chessman
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -103,7 +105,9 @@ class NavigationComposeUiTest {
         composeRule.onNodeWithText(activity.getString(R.string.login_title)).assertIsDisplayed()
 
         composeRule.onNodeWithText(activity.getString(R.string.login_register_link)).performClick()
-        composeRule.onNodeWithText(activity.getString(R.string.register_title)).assertIsDisplayed()
+        composeRule.onNode(
+            hasText(activity.getString(R.string.register_title)) and hasClickAction().not(),
+        ).assertIsDisplayed()
 
         // Navigate back via TopBar back icon
         composeRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
