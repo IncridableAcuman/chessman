@@ -44,6 +44,9 @@
 ### `com.chessman.domain.gateway`
 - `ChessEngineGateway` & `EngineSearchResult` — Pure domain coroutine port for Stockfish integration in `:chess-engine` (Milestone 6).
 
+### `com.chessman.domain.repository`
+- `LocalPlayerRepository`, `GameHistoryRepository`, `SavedGameRepository`, `PlayerStatisticsRepository`, `AppSettingsRepository` — Pure repository contracts implemented by Room and DataStore repositories in `:app`.
+
 ### `com.chessman.domain.usecase`
 - `CreateGameUseCase` — Initializes a `ChessGame` from standard setup or validated FEN.
 - `GetLegalMovesUseCase` — Queries legal moves for a position, game, or origin square.
@@ -51,11 +54,13 @@
 - `UndoMoveUseCase` & `RedoMoveUseCase` — Deterministic multi-ply undo/redo restoring positions, SAN history, repetition state, and clock snapshots.
 - `ResignGameUseCase`, `ClaimDrawUseCase`, `AgreeDrawUseCase`, `TimeoutGameUseCase` — FIDE outcome transitions (including FIDE Article 6.9 timeout vs bare king insufficient material).
 - `EvaluatePositionUseCase` — Evaluates `ChessPosition` or FEN strings.
+- `FindBestAiMoveUseCase` — Delegates non-terminal positions to `ChessEngineGateway` with cancellation propagation and difficulty configuration.
+- `EnsureLocalPlayerUseCase` — Ensures a default local player profile exists in `LocalPlayerRepository`.
+- `CalculatePlayerStatisticsUseCase` — Derives W/L/D totals deterministically from `GameHistoryRecord` items and combines them with stored rating/puzzle progression.
 
 ---
 
 ## 3. Known Scope & Limitations
 
 - Standard orthodox FIDE chess only (Chess960 / Fischer Random castling is out of scope).
-- Full PGN multi-game / annotation / variation-tree serialization is not included (SAN/UCI per move is implemented).
-- Repository port interfaces (`GameRepository`, `UserRepository`, etc.) remain deferred to Milestone 4 when local persistence is introduced.
+- Full PGN multi-game / annotation / variation-tree serialization is not included (SAN/UCI per move and standard movetext formatting via `PgnFormatter` are implemented).

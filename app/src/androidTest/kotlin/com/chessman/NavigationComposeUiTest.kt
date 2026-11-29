@@ -17,7 +17,9 @@ import com.chessman.presentation.auth.login.LoginScreen
 import com.chessman.presentation.auth.login.LoginUiState
 import com.chessman.presentation.auth.register.RegisterScreen
 import com.chessman.presentation.auth.register.RegisterUiState
-import com.chessman.presentation.home.HomePlaceholderScreen
+import androidx.compose.ui.test.performScrollTo
+import com.chessman.presentation.home.HomeScreen
+import com.chessman.presentation.home.HomeUiState
 import com.chessman.presentation.onboarding.OnboardingScreen
 import org.junit.Rule
 import org.junit.Test
@@ -81,8 +83,14 @@ class NavigationComposeUiTest {
                         )
                     }
                     composable<ChessmanRoute.Home> {
-                        HomePlaceholderScreen(
+                        HomeScreen(
+                            uiState = HomeUiState(),
                             isDarkTheme = true,
+                            onSelectTimeControl = {},
+                            onStartLocalTwoPlayer = {},
+                            onStartLocalPractice = {},
+                            onResumeSavedGame = {},
+                            onDeleteSavedGame = {},
                             onToggleTheme = {},
                             onSignOutToLogin = {
                                 navController.navigate(ChessmanRoute.Login) {
@@ -116,7 +124,9 @@ class NavigationComposeUiTest {
         composeRule.onNodeWithText(activity.getString(R.string.login_guest_button)).performClick()
         composeRule.onNodeWithText(activity.getString(R.string.home_placeholder_heading)).assertIsDisplayed()
 
-        composeRule.onNodeWithText(activity.getString(R.string.home_replay_onboarding_button)).performClick()
+        composeRule.onNodeWithText(activity.getString(R.string.home_replay_onboarding_button))
+            .performScrollTo()
+            .performClick()
         composeRule.onNodeWithText(activity.getString(R.string.onboarding_page_1_title)).assertIsDisplayed()
     }
 }

@@ -103,6 +103,9 @@
     <string name="home_resume_section_title">Продолжить партию</string>
     <string name="home_resume_button">Продолжить</string>
     <string name="home_delete_saved_cd">Удалить сохранённую партию</string>
+    <string name="home_delete_saved_title">Удалить сохранённую партию?</string>
+    <string name="home_delete_saved_message">Незавершённая партия будет удалена с устройства.</string>
+    <string name="home_delete_saved_confirm">Удалить</string>
     <string name="home_saved_move_count">%1$d полуходов</string>
     <string name="home_saved_turn_white">Ход белых</string>
     <string name="home_saved_turn_black">Ход чёрных</string>

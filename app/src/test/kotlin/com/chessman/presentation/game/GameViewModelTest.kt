@@ -1,5 +1,7 @@
 package com.chessman.presentation.game
 
+import com.chessman.core.audio.ChessSoundEffect
+import com.chessman.core.audio.GameSoundPlayer
 import com.chessman.core.common.TimeProvider
 import com.chessman.domain.common.DomainError
 import com.chessman.domain.common.DomainResult
@@ -73,6 +75,7 @@ class GameViewModelTest {
     private lateinit var settingsRepo: FakeAppSettingsRepository
     private lateinit var engineGateway: FakeChessEngineGateway
     private lateinit var localPlayerRepo: FakeLocalPlayerRepository
+    private lateinit var soundPlayer: RecordingGameSoundPlayer
 
     @Before
     fun setUp() {
@@ -83,6 +86,7 @@ class GameViewModelTest {
         settingsRepo = FakeAppSettingsRepository()
         engineGateway = FakeChessEngineGateway()
         localPlayerRepo = FakeLocalPlayerRepository()
+        soundPlayer = RecordingGameSoundPlayer()
     }
 
     @After
@@ -107,6 +111,7 @@ class GameViewModelTest {
         findBestAiMoveUseCase = FindBestAiMoveUseCase(engineGateway),
         chessEngineGateway = engineGateway,
         ensureLocalPlayerUseCase = EnsureLocalPlayerUseCase(localPlayerRepo),
+        soundPlayer = soundPlayer,
     )
 
     private fun square(algebraic: String): Square = Square.fromAlgebraic(algebraic)
@@ -798,6 +803,33 @@ class GameViewModelTest {
         advanceUntilIdle()
         assertEquals(LocalPlayerProfile.DEFAULT_ID, savedGameRepo.completedLocalPlayerIds.single())
         assertNotNull((localPlayerRepo.getLocalPlayer() as DomainResult.Success).value)
+    }
+
+    @Test
+    fun `sound effects respect settings soundEnabled preference`() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        vm.startOrRestore(GameLaunchRequest(mode = GameMode.LOCAL_PRACTICE))
+        advanceUntilIdle()
+
+        vm.onEvent(GameUiEvent.SquareTapped(square("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(square("e4")))
+        advanceUntilIdle()
+        assertEquals(listOf(ChessSoundEffect.MOVE), soundPlayer.playedEffects)
+
+        settingsRepo.setSoundEnabled(false)
+        advanceUntilIdle()
+
+        vm.onEvent(GameUiEvent.SquareTapped(square("e7")))
+        vm.onEvent(GameUiEvent.SquareTapped(square("e5")))
+        advanceUntilIdle()
+        assertEquals(listOf(ChessSoundEffect.MOVE), soundPlayer.playedEffects)
+    }
+
+    private class RecordingGameSoundPlayer : GameSoundPlayer {
+        val playedEffects = mutableListOf<ChessSoundEffect>()
+        override fun play(effect: ChessSoundEffect) {
+            playedEffects.add(effect)
+        }
     }
 
     private class FakeChessEngineGateway : ChessEngineGateway {

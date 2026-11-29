@@ -68,12 +68,14 @@ class StockfishChessEngineGateway(
         if (lastAppliedDifficulty != difficulty) {
             for (optionCmd in UciProtocolCodec.difficultyOptionCommands(difficulty)) {
                 if (!sendCommandIo(optionCmd)) {
+                    shutdownLocked()
                     return@withLock DomainResult.Failure(
                         DomainError.EngineFailure("Failed to configure engine difficulty '$difficulty'"),
                     )
                 }
             }
             if (!sendCommandIo(UciProtocolCodec.CMD_IS_READY) || !awaitToken(UciProtocolCodec.RESP_READY_OK, initTimeoutMillis)) {
+                shutdownLocked()
                 return@withLock DomainResult.Failure(
                     DomainError.EngineFailure("Engine did not acknowledge difficulty configuration"),
                 )
@@ -82,6 +84,7 @@ class StockfishChessEngineGateway(
         }
 
         if (!sendCommandIo(UciProtocolCodec.positionFenCommand(position))) {
+            shutdownLocked()
             return@withLock DomainResult.Failure(
                 DomainError.EngineFailure("Failed to send position to engine"),
             )
@@ -90,6 +93,7 @@ class StockfishChessEngineGateway(
         isSearching = true
         try {
             if (!sendCommandIo(UciProtocolCodec.goCommand(difficulty))) {
+                shutdownLocked()
                 return@withLock DomainResult.Failure(
                     DomainError.EngineFailure("Failed to start engine search"),
                 )
@@ -104,6 +108,9 @@ class StockfishChessEngineGateway(
             // Timeout recovery: ask engine to stop and drain any delayed bestmove.
             sendCommandIo(UciProtocolCodec.CMD_STOP)
             val lateResult = awaitBestMove(DRAIN_AFTER_STOP_TIMEOUT_MS)
+            if (lateResult == null) {
+                shutdownLocked()
+            }
             return@withLock lateResult ?: DomainResult.Failure(
                 DomainError.EngineFailure("Engine search timed out after ${deadlineMs}ms"),
             )

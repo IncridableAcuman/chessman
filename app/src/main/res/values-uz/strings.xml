@@ -103,6 +103,9 @@
     <string name="home_resume_section_title">Saqlangan O‘yinni Davom Ettirish</string>
     <string name="home_resume_button">Davom etish</string>
     <string name="home_delete_saved_cd">Saqlangan o‘yinni o‘chirish</string>
+    <string name="home_delete_saved_title">Saqlangan o‘yin o‘chirilsinmi?</string>
+    <string name="home_delete_saved_message">Bu tugallanmagan o‘yin qurilmadan o‘chiriladi.</string>
+    <string name="home_delete_saved_confirm">O‘chirish</string>
     <string name="home_saved_move_count">%1$d yarim yurish</string>
     <string name="home_saved_turn_white">Oqlar navbati</string>
     <string name="home_saved_turn_black">Qoralar navbati</string>
@@ -330,7 +333,7 @@
     <string name="puzzle_theme_mate_in_two">Ikki yurishda mat</string>
     <string name="puzzle_theme_fork">Sanchqi</string>
     <string name="puzzle_theme_pin">Bog‘lanish</string>
-    <string name="puzzle_theme_skewer">Skewer</string>
+    <string name="puzzle_theme_skewer">Chiziqli zarba</string>
     <string name="puzzle_theme_discovered_attack">Ochilgan hujum</string>
     <string name="puzzle_theme_sacrifice">Qurbonlik</string>
     <string name="puzzle_theme_endgame">Endshpil</string>

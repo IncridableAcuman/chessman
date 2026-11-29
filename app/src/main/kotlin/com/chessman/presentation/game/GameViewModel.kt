@@ -3,6 +3,8 @@ package com.chessman.presentation.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chessman.R
+import com.chessman.core.audio.ChessSoundEffect
+import com.chessman.core.audio.GameSoundPlayer
 import com.chessman.core.common.TimeProvider
 import com.chessman.core.common.UiText
 import com.chessman.domain.common.DomainResult
@@ -72,6 +74,7 @@ class GameViewModel @Inject constructor(
     private val findBestAiMoveUseCase: FindBestAiMoveUseCase,
     private val chessEngineGateway: ChessEngineGateway,
     private val ensureLocalPlayerUseCase: EnsureLocalPlayerUseCase,
+    private val soundPlayer: GameSoundPlayer,
 ) : ViewModel() {
 
     private val actionMutex = Mutex()
@@ -476,6 +479,7 @@ class GameViewModel @Inject constructor(
                 currentGame = updated
                 selectedLegalMoves = emptyList()
                 resetClockAnchorLocked(updated)
+                playSoundForMove(updated)
                 if (updated.status.isTerminal) {
                     finalizeTerminalGameLocked(updated)
                 } else {
@@ -559,6 +563,7 @@ class GameViewModel @Inject constructor(
                 currentGame = updated
                 selectedLegalMoves = emptyList()
                 resetClockAnchorLocked(updated)
+                playSoundForMove(updated)
                 if (updated.status.isTerminal) {
                     finalizeTerminalGameLocked(updated)
                 } else {
@@ -671,11 +676,7 @@ class GameViewModel @Inject constructor(
     }
 
     private suspend fun onRequestRestartLocked() {
-        val game = currentGame ?: return
-        if (game.plyCount == 0 && !game.status.isTerminal) {
-            openModalDialogLocked(GameDialogType.RESTART)
-            return
-        }
+        currentGame ?: return
         openModalDialogLocked(GameDialogType.RESTART)
     }
 
@@ -796,6 +797,17 @@ class GameViewModel @Inject constructor(
         isScreenPaused = false
         resumeActiveClockIfEligibleLocked()
         syncTickerLocked()
+    }
+
+    private fun playSoundForMove(game: ChessGame) {
+        if (!latestSettings.soundEnabled) return
+        val effect = when {
+            game.status.isTerminal -> ChessSoundEffect.GAME_END
+            game.status == GameStatus.CHECK -> ChessSoundEffect.CHECK
+            game.moveHistory.lastOrNull()?.isCapture == true -> ChessSoundEffect.CAPTURE
+            else -> ChessSoundEffect.MOVE
+        }
+        soundPlayer.play(effect)
     }
 
     private suspend fun finalizeTerminalGameLocked(terminalGame: ChessGame) {
@@ -956,6 +968,7 @@ class GameViewModel @Inject constructor(
                 currentGame = updated
                 selectedLegalMoves = emptyList()
                 resetClockAnchorLocked(updated)
+                playSoundForMove(updated)
                 if (updated.status.isTerminal) {
                     finalizeTerminalGameLocked(updated)
                 } else {

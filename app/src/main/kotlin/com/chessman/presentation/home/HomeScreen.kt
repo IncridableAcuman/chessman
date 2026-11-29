@@ -31,6 +31,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -42,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chessman.R
 import com.chessman.core.designsystem.component.ChessmanButton
 import com.chessman.core.designsystem.component.ChessmanCard
+import com.chessman.core.designsystem.component.ChessmanDialog
 import com.chessman.core.designsystem.component.ChessmanOutlinedButton
 import com.chessman.core.designsystem.component.ChessmanTopBar
 import com.chessman.core.designsystem.icon.ChessmanIcons
@@ -128,6 +132,7 @@ fun HomeScreen(
 ) {
     val colors = ChessmanTheme.colors
     val spacing = ChessmanTheme.spacing
+    var pendingDeleteGameId by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -234,7 +239,7 @@ fun HomeScreen(
                         SavedGameCard(
                             summary = summary,
                             onResume = { onResumeSavedGame(summary) },
-                            onDelete = { onDeleteSavedGame(summary.gameId) },
+                            onDelete = { pendingDeleteGameId = summary.gameId },
                         )
                     }
                 }
@@ -429,6 +434,21 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    val deleteTargetId = pendingDeleteGameId
+    if (deleteTargetId != null) {
+        ChessmanDialog(
+            title = stringResource(R.string.home_delete_saved_title),
+            message = stringResource(R.string.home_delete_saved_message),
+            confirmText = stringResource(R.string.home_delete_saved_confirm),
+            dismissText = stringResource(R.string.action_cancel),
+            onConfirm = {
+                pendingDeleteGameId = null
+                onDeleteSavedGame(deleteTargetId)
+            },
+            onDismiss = { pendingDeleteGameId = null },
+        )
     }
 }
 

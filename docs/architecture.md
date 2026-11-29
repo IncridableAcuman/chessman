@@ -40,33 +40,37 @@ Chessman follows **Clean Architecture** combined with **MVVM** and **Unidirectio
 - `model/` — Immutable entities & value objects (`Square`, `PieceColor`, `PieceType`, `ChessPiece`, `ChessBoard`, `CastlingRights`, `ChessPosition`, `ChessMove`, `MoveNotation`, `ChessClock`, `ChessPlayer`, `ChessDifficulty`, `GameMode` (`LOCAL_MULTIPLAYER`, `LOCAL_PRACTICE`, `VS_AI`), `GameStatus`, `ChessGameResult`, `DrawAvailability`, `MaterialSummary`, `ChessGame`, `ChessPuzzle`, `PlayerStatistics`). *(Additional entities such as `Lesson` and `Achievement` will be introduced in later milestones.)*
 - `rules/` — `InternalBoard` (shared compact move generator with `makePackedMove`/`unmakePackedMove`), `ChessRulesEngine` (FIDE legal moves, check/checkmate/stalemate/draw evaluation), `FenCodec`, `SanCodec`, `PgnFormatter`, and `Perft`.
 - `gateway/` — Port interfaces (`ChessEngineGateway`, `EngineSearchResult`).
-- `usecase/` — Cohesive domain operations (`CreateGameUseCase`, `GetLegalMovesUseCase`, `MakeMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`, `AgreeDrawUseCase`, `TimeoutGameUseCase`, `EvaluatePositionUseCase`, `CalculatePlayerStatisticsUseCase`).
-- `repository/` — Pure persistence repository contracts (`LocalPlayerRepository`, `GameHistoryRepository`, `SavedGameRepository`, `PlayerStatisticsRepository`, `AppSettingsRepository`) implemented in `:app` during Milestone 4.
+- `usecase/` — Cohesive domain operations (`CreateGameUseCase`, `GetLegalMovesUseCase`, `MakeMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `ResignGameUseCase`, `ClaimDrawUseCase`, `AgreeDrawUseCase`, `TimeoutGameUseCase`, `EvaluatePositionUseCase`, `FindBestAiMoveUseCase`, `EnsureLocalPlayerUseCase`, `CalculatePlayerStatisticsUseCase`).
+- `repository/` — Pure persistence repository contracts (`LocalPlayerRepository`, `GameHistoryRepository`, `SavedGameRepository`, `PlayerStatisticsRepository`, `AppSettingsRepository`) implemented in `:app`.
 
 ### `:chess-engine` (Android Native Library)
-- `src/main/cpp/` — CMake + JNI C++ bridge around Stockfish UCI streams (Milestone 6).
-- `src/main/kotlin/` — Coroutine-safe UCI controller, difficulty presets, lifecycle management.
+- `src/main/cpp/` — CMake + JNI C++ bridge (`stockfish_jni.cpp`, `uci_bridge.cpp`/`uci_bridge.h`) around vendored Stockfish `sf_19` (`-DNNUE_EMBEDDING_OFF`).
+- `src/main/assets/nnue/` — Bundled NNUE network `nn-1a298aa575a0.nnue`, extracted on demand with SHA-256 verification by `StockfishJniTransport`.
+- `src/main/kotlin/` — Coroutine-safe `StockfishChessEngineGateway`, `UciProtocolCodec`, `StockfishJniTransport`, `StockfishNativeBridge`, and `EngineCapabilities`.
 - **Design Constraints:**
   - Uses JNI shared library loading (`System.loadLibrary`), avoiding `Runtime.exec()`.
-  - Built with Android NDK r27+ targeting `arm64-v8a`, `armeabi-v7a`, `x86_64` with 16 KB ELF page alignment for Android 15+ compatibility.
+  - Built with Android NDK r28 (`28.2.13676358`) targeting `arm64-v8a`, `armeabi-v7a`, `x86_64` with 16 KB ELF page alignment (`-Wl,-z,max-page-size=16384`) for Android 15+/16+ compatibility.
   - Preserves GPL-3.0 licensing notices and source attribution.
 
 ### `:app` (Android Application)
-- `core/designsystem/` — Material 3 Dark/Light `ChessmanTheme`, color tokens (`DarkChessmanColors`, `LightChessmanColors`), typography, shapes, spacing, 10 reusable components, `ChessPieceVectors`, `ChessBoardPreview`, and `ChessmanIcons.BrandCrown` *(implemented in Milestone 3)*.
-- `core/navigation/` — Type-safe `@Serializable` `ChessmanRoute` contracts (`Splash`, `Onboarding`, `Login`, `Register`, `Home`, `Game`) and `ChessmanNavHost` with duplicate-navigation and back-stack guards *(entry flow in Milestone 3; `Game` route added in Milestone 5)*.
-- `core/entry/` — `EntryPreferencesRepository` (`DataStoreEntryPreferencesRepository`) and `ResolveStartupDestinationUseCase` keeping startup routing independent of `MainActivity` *(implemented in Milestone 3)*.
-- `core/auth/` — Backend-ready `AuthGateway`, honest `PendingBackendAuthGateway` (no fake tokens or hardcoded credentials), and JVM-testable `AuthValidator` *(implemented in Milestone 3)*.
-- `core/di/` — Hilt modules (`EntryModule` in Milestone 3; `DatabaseModule` & `RepositoryBindingsModule` in `PersistenceModule.kt` in Milestone 4; `GameplayModule` & `GameTickerModule` in Milestone 5; `NetworkModule` & `EngineModule` in subsequent milestones).
-- `core/common/` — `UiText` resource wrapper (Milestone 3); `TimeProvider` (`SystemTimeProvider`) for monotonic clock & wall-clock timestamps (Milestone 5); sound/haptics and remote helpers in subsequent milestones.
-- `data/local/` — Room database (`database/`), entities (`entity/`), DAOs (`dao/`), domain-entity mappers (`mapper/`), and Room/DataStore repositories (`repository/`) *(implemented in Milestone 4; see [local-persistence.md](local-persistence.md))*.
-- `data/remote/` — Retrofit + OkHttp + Kotlin Serialization DTOs and backend service contracts *(future milestone)*.
-- `presentation/` — Feature packages (`splash`, `onboarding`, `auth/login`, `auth/register` in Milestone 3; `home` and `game` (`board/`, `components/`, `GameViewModel`, `GameScreen`) in Milestone 5; `ai`, `puzzles`, `lessons`, `profile`, `history`, `settings` in Milestones 6–8), structured with `Route`/`Screen`, `ViewModel`, `@Immutable` `UiState`, and `SharedFlow` effects. See [gameplay.md](gameplay.md).
+- `core/designsystem/` — Material 3 Dark/Light `ChessmanTheme`, color tokens (`DarkChessmanColors`, `LightChessmanColors`), typography, shapes, spacing, 10 reusable components, `ChessPieceVectors`, `ChessBoardPreview`, and `ChessmanIcons.BrandCrown`.
+- `core/navigation/` — Type-safe `@Serializable` `ChessmanRoute` contracts (`Splash`, `Onboarding`, `Login`, `Register`, `Home`, `AiSetup`, `Game`, `Puzzles`, `PuzzleSolver`, `MatchHistory`, `Profile`, `Settings`) and `ChessmanNavHost` with resumed-state duplicate-navigation and back-stack guards.
+- `core/entry/` — `EntryPreferencesRepository` (`DataStoreEntryPreferencesRepository`) and `ResolveStartupDestinationUseCase` keeping startup routing independent of `MainActivity`.
+- `core/auth/` — Backend-ready `AuthGateway`, honest `PendingBackendAuthGateway` (no fake tokens or hardcoded credentials), and JVM-testable `AuthValidator`.
+- `core/locale/` — `AppLocaleController` wrapping Activity base context for `en` / `uz` / `ru` runtime language switching.
+- `core/audio/` — Asset-free `GameSoundPlayer` (`AndroidGameSoundPlayer`) synthesizing move, capture, check, and game-end cues off the main thread when enabled.
+- `core/di/` — Hilt modules (`EntryModule`, `PersistenceModule`, `GameplayModule`, `GameTickerModule`, `EngineModule`).
+- `core/common/` — `UiText` resource wrapper and `TimeProvider` (`SystemTimeProvider`) for monotonic clock & wall-clock timestamps.
+- `data/local/` — Room database (`database/`), entities (`entity/`), DAOs (`dao/`), domain-entity mappers (`mapper/`), and Room/DataStore repositories (`repository/`) (see [local-persistence.md](local-persistence.md)).
+- `data/puzzle/` — Offline `PuzzleCatalog` and session `PuzzleSessionProgress`.
+- `data/remote/` — Backend service DTOs and network integration *(future scope — not yet implemented)*.
+- `presentation/` — Feature packages (`splash`, `onboarding`, `auth/login`, `auth/register`, `home`, `ai`, `game` (`board/`, `components/`, `GameViewModel`, `GameScreen`), `puzzles`, `history`, `profile`, `settings`), structured with `Route`/`Screen`, `ViewModel`, `@Immutable` `UiState`, and `SharedFlow` effects. Interactive lessons remain future scope. See [gameplay.md](gameplay.md).
 
 ---
 
 ## 4. Build System Decisions (Milestone 1)
 
 - **AGP 9.5.3 + Gradle 9.9.1:** Uses AGP 9's built-in Kotlin compilation for Android modules (`com.android.application`, `com.android.library`), so `org.jetbrains.kotlin.android` is omitted from Android modules while `org.jetbrains.kotlin.jvm` is used for `:chess-domain` (aligned on JVM 17 bytecode target). AGP 9.5.3 enforces Gradle >= 9.6.0, so Gradle Wrapper is pinned to `9.9.1`.
-- **Android SDK Platform 36 Compatibility Matrix:** Libraries whose newest releases mandate `compileSdk 37+` (`compose-bom` > `2026.06.01`, `core-ktx` `1.19+`, `lifecycle` `2.11+`, `navigation-compose` `2.10+`, `hilt-navigation-compose` `1.4+`, `coil` `3.6+`, `okhttp` `5.5+`) are pinned to their latest stable releases verified compatible with `compileSdk = 36`.
+- **Android SDK Platform 36 Compatibility Matrix:** Libraries whose newest releases mandate `compileSdk 37+` (`compose-bom` > `2026.06.01`, `core-ktx` `1.19+`, `lifecycle` `2.11+`, `navigation-compose` `2.10+`, `hilt-navigation-compose` `1.4+`) are pinned to their latest stable releases verified compatible with `compileSdk = 36`. Unused networking/image dependencies were removed prior to MVP release.
 - **KSP over KAPT:** Both Hilt and Room run on KSP (`com.google.devtools.ksp`), which is required for AGP 9.x compatibility and faster incremental builds.
 - **Version Catalog:** All dependency coordinates and plugin versions live in `gradle/libs.versions.toml`.

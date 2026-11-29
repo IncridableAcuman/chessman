@@ -233,20 +233,24 @@ private fun BoardSettingsCard(
         SectionTitle(text = stringResource(R.string.settings_section_board))
         Spacer(modifier = Modifier.height(spacing.sm))
 
-        InteractiveChessBoard(
-            state = InteractiveBoardState(
-                board = ChessBoard.initial(),
-                showCoordinates = settings.coordinatesEnabled,
-                boardTheme = settings.boardTheme,
-                pieceTheme = settings.pieceTheme,
-                isInteractive = false,
-            ),
-            onSquareClick = {},
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .testTag("settings_board_preview"),
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            InteractiveChessBoard(
+                state = InteractiveBoardState(
+                    board = ChessBoard.initial(),
+                    showCoordinates = settings.coordinatesEnabled,
+                    boardTheme = settings.boardTheme,
+                    pieceTheme = settings.pieceTheme,
+                    isInteractive = false,
+                ),
+                onSquareClick = {},
+                modifier = Modifier
+                    .size(180.dp)
+                    .testTag("settings_board_preview"),
+            )
+        }
 
         Spacer(modifier = Modifier.height(spacing.md))
 

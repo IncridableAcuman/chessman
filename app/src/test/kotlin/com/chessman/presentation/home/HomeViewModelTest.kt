@@ -23,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 
@@ -97,6 +99,25 @@ class HomeViewModelTest {
         vm.deleteSavedGame("saved-7")
         advanceUntilIdle()
         assertEquals(emptyList<SavedGameSummary>(), vm.uiState.value.savedGames)
+
+        vm.toggleTheme(currentlyDark = true)
+        vm.signOutToLogin()
+        vm.replayOnboarding()
+        advanceUntilIdle()
+        assertEquals(false, entryRepo.entryState.first().darkThemeOverride)
+        assertEquals(LocalSessionType.NONE, entryRepo.entryState.first().sessionType)
+        assertFalse(entryRepo.entryState.first().onboardingCompleted)
+        assertEquals(
+            listOf(
+                HomeEffect.NavigateToAiSetup,
+                HomeEffect.NavigateToGame(GameMode.LOCAL_MULTIPLAYER, null, TimeControlOption.FIFTEEN_MINUTES),
+                HomeEffect.NavigateToGame(GameMode.LOCAL_PRACTICE, null, TimeControlOption.UNLIMITED),
+                HomeEffect.NavigateToGame(GameMode.LOCAL_MULTIPLAYER, "saved-7", TimeControlOption.UNLIMITED),
+                HomeEffect.NavigateToLogin,
+                HomeEffect.NavigateToOnboarding,
+            ),
+            effects,
+        )
 
         collectJob.cancel()
         effectsJob.cancel()

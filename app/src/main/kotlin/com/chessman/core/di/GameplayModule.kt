@@ -1,5 +1,7 @@
 package com.chessman.core.di
 
+import com.chessman.core.audio.AndroidGameSoundPlayer
+import com.chessman.core.audio.GameSoundPlayer
 import com.chessman.core.common.SystemTimeProvider
 import com.chessman.core.common.TimeProvider
 import com.chessman.domain.usecase.AgreeDrawUseCase
@@ -68,4 +70,8 @@ abstract class TimeModule {
     @Binds
     @Singleton
     abstract fun bindTimeProvider(impl: SystemTimeProvider): TimeProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindGameSoundPlayer(impl: AndroidGameSoundPlayer): GameSoundPlayer
 }

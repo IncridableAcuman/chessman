@@ -4,15 +4,12 @@ import com.chessman.R
 import com.chessman.core.auth.AuthValidator
 import com.chessman.core.auth.PendingBackendAuthGateway
 import com.chessman.core.common.UiText
-import com.chessman.core.entry.EntrySessionState
 import com.chessman.core.entry.FakeEntryPreferencesRepository
 import com.chessman.core.entry.LocalSessionType
 import com.chessman.presentation.auth.login.LoginEffect
 import com.chessman.presentation.auth.login.LoginViewModel
 import com.chessman.presentation.auth.register.RegisterEffect
 import com.chessman.presentation.auth.register.RegisterViewModel
-import com.chessman.presentation.home.HomePlaceholderEffect
-import com.chessman.presentation.home.HomePlaceholderViewModel
 import com.chessman.presentation.onboarding.OnboardingEffect
 import com.chessman.presentation.onboarding.OnboardingViewModel
 import kotlinx.coroutines.Dispatchers
@@ -165,33 +162,6 @@ class EntryViewModelsTest {
         vm.onContinueAsGuest()
         advanceUntilIdle()
         assertEquals(listOf(RegisterEffect.NavigateToHome), effects)
-        job.cancel()
-    }
-
-    @Test
-    fun `home placeholder viewModel handles theme toggle, sign out, and onboarding replay`() = runTest(testDispatcher) {
-        val repo = FakeEntryPreferencesRepository(
-            EntrySessionState(onboardingCompleted = true, sessionType = LocalSessionType.GUEST),
-        )
-        val vm = HomePlaceholderViewModel(repo)
-        val effects = mutableListOf<HomePlaceholderEffect>()
-        val job = launch { vm.effects.collect { effects.add(it) } }
-
-        vm.toggleTheme(currentlyDark = true)
-        advanceUntilIdle()
-        assertEquals(false, repo.entryState.first().darkThemeOverride)
-
-        vm.signOutToLogin()
-        advanceUntilIdle()
-        assertEquals(LocalSessionType.NONE, repo.entryState.first().sessionType)
-
-        vm.replayOnboarding()
-        advanceUntilIdle()
-        assertFalse(repo.entryState.first().onboardingCompleted)
-        assertEquals(
-            listOf(HomePlaceholderEffect.NavigateToLogin, HomePlaceholderEffect.NavigateToOnboarding),
-            effects,
-        )
         job.cancel()
     }
 

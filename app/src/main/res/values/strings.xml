@@ -103,6 +103,9 @@
     <string name="home_resume_section_title">Resume Saved Game</string>
     <string name="home_resume_button">Resume</string>
     <string name="home_delete_saved_cd">Delete saved game</string>
+    <string name="home_delete_saved_title">Delete Saved Game?</string>
+    <string name="home_delete_saved_message">This removes the saved unfinished game from your device.</string>
+    <string name="home_delete_saved_confirm">Delete</string>
     <string name="home_saved_move_count">%1$d plies</string>
     <string name="home_saved_turn_white">White to move</string>
     <string name="home_saved_turn_black">Black to move</string>

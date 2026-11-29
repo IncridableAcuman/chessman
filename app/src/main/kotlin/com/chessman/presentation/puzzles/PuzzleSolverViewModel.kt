@@ -196,7 +196,9 @@ class PuzzleSolverViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedSquare = square,
-                legalDestinations = moves.map { move -> move.to }.toSet(),
+                legalDestinations = moves.filterNot { move -> move.isCapture }
+                    .map { move -> move.to }
+                    .toSet(),
                 captureDestinations = moves.filter { move -> move.isCapture }
                     .map { move -> move.to }
                     .toSet(),
@@ -235,6 +237,11 @@ class PuzzleSolverViewModel @Inject constructor(
             )
         }
         wrongMoveJob = viewModelScope.launch {
+            playerStatisticsRepository.updateProgression(
+                puzzlesSolvedDelta = 0,
+                puzzleSolvedCorrectly = false,
+                updatedAtEpochMillis = timeProvider.currentTimeMillis(),
+            )
             delay(WRONG_MOVE_MESSAGE_MILLIS)
             _uiState.update { it.copy(wrongMove = false) }
         }
@@ -279,14 +286,18 @@ class PuzzleSolverViewModel @Inject constructor(
 
     private fun onPuzzleSolved() {
         if (_uiState.value.isSolved) return
-        puzzle?.let { puzzleSessionProgress.markSolved(it.id) }
+        val activePuzzle = puzzle
+        val alreadySolvedInSession = activePuzzle != null && activePuzzle.id in puzzleSessionProgress.solved.value
+        activePuzzle?.let { puzzleSessionProgress.markSolved(it.id) }
         _uiState.update { it.copy(isSolved = true, hint = null, wrongMove = false) }
-        viewModelScope.launch {
-            playerStatisticsRepository.updateProgression(
-                puzzlesSolvedDelta = 1,
-                puzzleSolvedCorrectly = true,
-                updatedAtEpochMillis = timeProvider.currentTimeMillis(),
-            )
+        if (!alreadySolvedInSession) {
+            viewModelScope.launch {
+                playerStatisticsRepository.updateProgression(
+                    puzzlesSolvedDelta = 1,
+                    puzzleSolvedCorrectly = true,
+                    updatedAtEpochMillis = timeProvider.currentTimeMillis(),
+                )
+            }
         }
     }
 
