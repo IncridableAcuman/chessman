@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="validation_password_min_length">
+        <item quantity="one">Password must be at least %1$d character long.</item>
+        <item quantity="other">Password must be at least %1$d characters long.</item>
+    </plurals>
+</resources>

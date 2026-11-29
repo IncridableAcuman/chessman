@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="validation_password_min_length">
+        <item quantity="one">Parol kamida %1$d ta belgidan iborat bo‘lishi kerak.</item>
+        <item quantity="other">Parol kamida %1$d ta belgidan iborat bo‘lishi kerak.</item>
+    </plurals>
+</resources>

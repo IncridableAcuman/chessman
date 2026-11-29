@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chessman</string>
+
+    <!-- Common actions & accessibility -->
+    <string name="action_retry">Qayta urinish</string>
+    <string name="action_confirm">Tasdiqlash</string>
+    <string name="action_cancel">Bekor qilish</string>
+    <string name="action_next">Keyingi</string>
+    <string name="action_skip">O‘tkazib yuborish</string>
+    <string name="action_get_started">Boshlash</string>
+    <string name="cd_navigate_back">Orqaga qaytish</string>
+    <string name="cd_show_password">Parolni ko‘rsatish</string>
+    <string name="cd_hide_password">Parolni yashirish</string>
+    <string name="cd_brand_emblem">Chessman qirollik belgisi</string>
+    <string name="cd_chessboard_preview">Shaxmat taxtasi ko‘rinishi</string>
+    <string name="cd_chess_piece_on_square">%3$s katagidagi %1$s %2$s</string>
+    <string name="cd_onboarding_page_indicator">Tanishuv sahifasi %1$d / %2$d</string>
+    <string name="cd_toggle_theme">Rang mavzusini almashtirish</string>
+
+    <!-- Chess piece names for accessibility -->
+    <string name="piece_color_white">Oq</string>
+    <string name="piece_color_black">Qora</string>
+    <string name="piece_type_king">Shoh</string>
+    <string name="piece_type_queen">Farzin</string>
+    <string name="piece_type_rook">Rux</string>
+    <string name="piece_type_bishop">Fil</string>
+    <string name="piece_type_knight">Ot</string>
+    <string name="piece_type_pawn">Piyoda</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Aniq Shaxmat Mashg‘uloti va O‘yini</string>
+    <string name="splash_loading">Taxta tayyorlanmoqda…</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_page_1_title">O‘yinni Mukammal O‘rganing</string>
+    <string name="onboarding_page_1_description">Shaxmatni o‘rganing va strategik fikrlashingizni rivojlantiring.</string>
+    <string name="onboarding_page_2_title">O‘zingizni Sinab Ko‘ring</string>
+    <string name="onboarding_page_2_description">Aqlli raqiblarga qarshi o‘ynang va shaxmat masalalarini yeching.</string>
+    <string name="onboarding_page_3_title">Yaxshiroq O‘yinchiga Aylaning</string>
+    <string name="onboarding_page_3_description">Natijalaringizni kuzating va shaxmat mahoratingizni oshiring.</string>
+
+    <!-- Login -->
+    <string name="login_title">Xush Kelibsiz</string>
+    <string name="login_subtitle">O‘yinlaringizni sinxronlash uchun kiring yoki mehmon sifatida darhol sinab ko‘ring.</string>
+    <string name="login_identifier_label">Elektron pochta yoki foydalanuvchi nomi</string>
+    <string name="login_identifier_placeholder">oyinchi@chessman.app</string>
+    <string name="login_password_label">Parol</string>
+    <string name="login_password_placeholder">Parolingizni kiriting</string>
+    <string name="login_remember_me">Meni eslab qolish</string>
+    <string name="login_button">Kirish</string>
+    <string name="login_guest_button">Mehmon Sifatida Davom Etish</string>
+    <string name="login_no_account_prompt">Chessman’da yangimisiz?</string>
+    <string name="login_register_link">Hisob Yaratish</string>
+
+    <!-- Registration -->
+    <string name="register_title">Hisob Yaratish</string>
+    <string name="register_subtitle">Kelgusi onlayn xizmatlar uchun Chessman o‘yinchi profilingizni sozlang.</string>
+    <string name="register_username_label">Foydalanuvchi nomi</string>
+    <string name="register_username_placeholder">grossmeyster_uz</string>
+    <string name="register_email_label">Elektron pochta</string>
+    <string name="register_email_placeholder">oyinchi@chessman.app</string>
+    <string name="register_password_label">Parol</string>
+    <string name="register_confirm_password_label">Parolni tasdiqlang</string>
+    <string name="register_terms_label">Chessman Foydalanish Shartlari va Maxfiylik Siyosatini qabul qilaman.</string>
+    <string name="register_button">Hisob Yaratish</string>
+    <string name="register_have_account_prompt">Hisobingiz bormi?</string>
+    <string name="register_login_link">Kirish</string>
+
+    <!-- Validation & honest backend-pending notices -->
+    <string name="validation_identifier_required">Elektron pochta yoki foydalanuvchi nomini kiriting.</string>
+    <string name="validation_username_required">Foydalanuvchi nomini kiriting.</string>
+    <string name="validation_username_invalid">Foydalanuvchi nomi 3–24 ta harf, raqam yoki pastki chiziqdan iborat bo‘lishi kerak.</string>
+    <string name="validation_email_required">Elektron pochta manzilingizni kiriting.</string>
+    <string name="validation_email_invalid">To‘g‘ri elektron pochta manzilini kiriting.</string>
+    <string name="validation_password_required">Parolni kiriting.</string>
+    <string name="validation_password_complexity">Parolda kamida bitta harf va bitta raqam bo‘lishi kerak.</string>
+    <string name="validation_confirm_password_mismatch">Parollar mos kelmadi.</string>
+    <string name="validation_terms_required">Davom etish uchun Foydalanish Shartlarini qabul qiling.</string>
+    <string name="auth_backend_unavailable_title">Onlayn Autentifikatsiya Kutilmoqda</string>
+    <string name="auth_backend_unavailable_message">Server orqali kirish va ro‘yxatdan o‘tish hali ulanmagan. Ilovani mahalliy ko‘rish uchun mehmon sifatida davom eting.</string>
+
+    <!-- Home Placeholder -->
+    <string name="home_placeholder_title">Chessman Ish Maydoni</string>
+    <string name="home_guest_badge">Mehmon Seansi</string>
+    <string name="home_placeholder_heading">Taxtaga Tayyor</string>
+    <string name="home_placeholder_description">Siz Chessman kirish bosqichini yakunladingiz. O‘yin jarayoni, mahalliy saqlash va Stockfish AI keyingi bosqichlarda qo‘shiladi.</string>
+    <string name="home_theme_label">Mavzu Ko‘rinishi</string>
+    <string name="home_theme_dark">Qorong‘i Mavzu</string>
+    <string name="home_theme_light">Yorug‘ Mavzu</string>
+    <string name="home_sign_out_button">Kirish Sahifasiga Qaytish</string>
+    <string name="home_replay_onboarding_button">Tanishuvni Qayta Ko‘rish</string>
+
+    <!-- Home & Game Selection (Milestone 5) -->
+    <string name="home_title">Chessman</string>
+    <string name="home_subtitle">Mahalliy o‘yinni tanlang yoki saqlangan partiyani davom ettiring.</string>
+    <string name="home_play_section_title">Mahalliy O‘yin</string>
+    <string name="home_local_two_player_title">Ikki O‘yinchi</string>
+    <string name="home_local_two_player_desc">Ushbu qurilmada to‘liq FIDE qoidalari va shaxmat soati bilan navbatma-navbat o‘ynang.</string>
+    <string name="home_local_practice_title">Erkin Mashq</string>
+    <string name="home_local_practice_desc">Mashq va tahlil uchun vaqt cheklovisiz, bekor qilish va qaytarish imkoniyatli taxta.</string>
+    <string name="home_time_control_label">Vaqt Nazorati</string>
+    <string name="home_resume_section_title">Saqlangan O‘yinni Davom Ettirish</string>
+    <string name="home_resume_button">Davom etish</string>
+    <string name="home_delete_saved_cd">Saqlangan o‘yinni o‘chirish</string>
+    <string name="home_saved_move_count">%1$d yarim yurish</string>
+    <string name="home_saved_turn_white">Oqlar navbati</string>
+    <string name="home_saved_turn_black">Qoralar navbati</string>
+    <string name="home_account_section_title">Seans va Sozlamalar</string>
+
+    <!-- Time Controls -->
+    <string name="time_control_unlimited">Cheksiz</string>
+    <string name="time_control_5_min">5 daq</string>
+    <string name="time_control_10_min">10 daq</string>
+    <string name="time_control_15_min">15 daq</string>
+
+    <!-- Game Modes & Players -->
+    <string name="game_mode_local_two_player">Ikki O‘yinchi</string>
+    <string name="game_mode_local_practice">Erkin Mashq</string>
+    <string name="game_mode_vs_ai">AI ga Qarshi</string>
+    <string name="player_white">Oqlar</string>
+    <string name="player_black">Qoralar</string>
+
+    <!-- Game Status -->
+    <string name="game_turn_white">Oqlar navbati</string>
+    <string name="game_turn_black">Qoralar navbati</string>
+    <string name="game_status_check">Shoh!</string>
+    <string name="game_status_paused">To‘xtatilgan</string>
+    <string name="game_status_checkmate">Mot</string>
+    <string name="game_status_stalemate">Pat</string>
+    <string name="game_status_draw">Durang</string>
+    <string name="game_status_resigned">Taslim bo‘ldi</string>
+    <string name="game_status_timeout">Vaqt tugadi</string>
+    <string name="game_material_advantage">+%1$d</string>
+
+    <!-- Board Accessibility -->
+    <string name="cd_chessboard">Interaktiv shaxmat taxtasi</string>
+    <string name="cd_empty_square">Bo‘sh katak %1$s</string>
+    <string name="cd_square_selected">tanlangan</string>
+    <string name="cd_square_legal_destination">mumkin yurish</string>
+    <string name="cd_square_capture_destination">urish mumkin</string>
+    <string name="cd_square_in_check">shoh ostida</string>
+
+    <!-- Game Controls & Actions -->
+    <string name="game_action_undo">Ortga</string>
+    <string name="game_action_redo">Oldinga</string>
+    <string name="game_action_flip">Aylantirish</string>
+    <string name="game_action_restart">Qayta</string>
+    <string name="game_action_save_exit">Saqlash</string>
+    <string name="game_action_pause">Soatni to‘xtatish</string>
+    <string name="game_action_resume">Soatni davom ettirish</string>
+    <string name="game_action_resign">Taslim bo‘lish</string>
+    <string name="game_action_agree_draw">Durangga kelishish</string>
+    <string name="game_action_more">Qo‘shimcha amallar</string>
+    <string name="game_action_move_history">Yurishlar tarixi</string>
+    <string name="game_claim_draw_threefold">Durang talabi (3 marta)</string>
+    <string name="game_claim_draw_fifty_move">Durang talabi (50 yurish)</string>
+
+    <!-- Move History -->
+    <string name="game_move_history_title">Yurishlar Tarixi</string>
+    <string name="game_move_history_empty">Hali yurish qilinmagan</string>
+
+    <!-- Promotion -->
+    <string name="game_promotion_title">Piyodani Almashtirish</string>
+    <string name="game_promotion_subtitle">Piyodani qaysi figuraga aylantirishni tanlang.</string>
+
+    <!-- Confirmations -->
+    <string name="game_resign_title">Taslim bo‘lasizmi?</string>
+    <string name="game_resign_message">%1$s taslim bo‘ladi va g‘alabani raqibga beradi.</string>
+    <string name="game_resign_confirm">Taslim bo‘lish</string>
+    <string name="game_agree_draw_title">Durangga rozimisiz?</string>
+    <string name="game_agree_draw_message">Ikkala o‘yinchi ham joriy partiyani durang bilan yakunlashga rozi.</string>
+    <string name="game_agree_draw_confirm">Durang</string>
+    <string name="game_restart_title">O‘yinni qayta boshlaysizmi?</string>
+    <string name="game_restart_message">Tanlangan vaqt nazorati bilan boshlang‘ich holatdan yangi o‘yin boshlanadi.</string>
+    <string name="game_restart_confirm">Qayta boshlash</string>
+    <string name="game_exit_title">Joriy o‘yindan chiqasizmi?</string>
+    <string name="game_exit_message">Keyin davom ettirish uchun o‘yinni saqlang yoki ushbu tugallanmagan seansni bekor qiling.</string>
+    <string name="game_exit_save_action">Saqlab chiqish</string>
+    <string name="game_exit_discard_action">Saqlamaslik</string>
+
+    <!-- Game Result -->
+    <string name="game_result_white_wins">Oqlar G‘alaba Qozondi</string>
+    <string name="game_result_black_wins">Qoralar G‘alaba Qozondi</string>
+    <string name="game_result_draw">Durang</string>
+    <string name="game_result_reason_checkmate">Mot bilan</string>
+    <string name="game_result_reason_stalemate">Pat holati</string>
+    <string name="game_result_reason_resignation">Taslim bo‘lish sababli</string>
+    <string name="game_result_reason_timeout">Vaqt tugagani sababli</string>
+    <string name="game_result_reason_insufficient_material">Yetarli figura yo‘q</string>
+    <string name="game_result_reason_threefold">Uch marta takrorlash talabi</string>
+    <string name="game_result_reason_fivefold">Besh marta takrorlash</string>
+    <string name="game_result_reason_fifty_move">50 yurish qoidasi talabi</string>
+    <string name="game_result_reason_seventy_five_move">75 yurish qoidasi</string>
+    <string name="game_result_reason_agreement">O‘zaro kelishuv</string>
+    <string name="game_result_moves_label">Yurishlar</string>
+    <string name="game_result_duration_label">Davomiyligi</string>
+    <string name="game_result_new_game">Yangi O‘yin</string>
+    <string name="game_result_return_home">Bosh Sahifaga</string>
+    <string name="game_result_review_board">Taxtani Ko‘rish</string>
+
+    <!-- Errors -->
+    <string name="game_error_load_failed">Saqlangan o‘yinni yuklab bo‘lmadi.</string>
+    <string name="game_error_save_failed">O‘yinni mahalliy xotiraga saqlab bo‘lmadi.</string>
+    <string name="game_error_action_failed">O‘yin amalini bajarib bo‘lmadi.</string>
+    <string name="game_error_dismiss">Yopish</string>
+</resources>

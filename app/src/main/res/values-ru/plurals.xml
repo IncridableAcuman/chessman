@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="validation_password_min_length">
+        <item quantity="one">Пароль должен содержать минимум %1$d символ.</item>
+        <item quantity="few">Пароль должен содержать минимум %1$d символа.</item>
+        <item quantity="many">Пароль должен содержать минимум %1$d символов.</item>
+        <item quantity="other">Пароль должен содержать минимум %1$d символов.</item>
+    </plurals>
+</resources>

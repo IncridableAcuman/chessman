@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chessman</string>
+
+    <!-- Common actions & accessibility -->
+    <string name="action_retry">Повторить</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_next">Далее</string>
+    <string name="action_skip">Пропустить</string>
+    <string name="action_get_started">Начать</string>
+    <string name="cd_navigate_back">Назад</string>
+    <string name="cd_show_password">Показать пароль</string>
+    <string name="cd_hide_password">Скрыть пароль</string>
+    <string name="cd_brand_emblem">Королевская эмблема Chessman</string>
+    <string name="cd_chessboard_preview">Иллюстрация шахматной доски</string>
+    <string name="cd_chess_piece_on_square">%1$s %2$s на поле %3$s</string>
+    <string name="cd_onboarding_page_indicator">Страница знакомства %1$d из %2$d</string>
+    <string name="cd_toggle_theme">Переключить тему оформления</string>
+
+    <!-- Chess piece names for accessibility -->
+    <string name="piece_color_white">Белый</string>
+    <string name="piece_color_black">Чёрный</string>
+    <string name="piece_type_king">Король</string>
+    <string name="piece_type_queen">Ферзь</string>
+    <string name="piece_type_rook">Ладья</string>
+    <string name="piece_type_bishop">Слон</string>
+    <string name="piece_type_knight">Конь</string>
+    <string name="piece_type_pawn">Пешка</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Точная шахматная практика и игра</string>
+    <string name="splash_loading">Подготовка доски…</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_page_1_title">Освойте игру</string>
+    <string name="onboarding_page_1_description">Изучайте шахматы и развивайте стратегическое мышление.</string>
+    <string name="onboarding_page_2_title">Испытайте себя</string>
+    <string name="onboarding_page_2_description">Играйте против умных соперников и решайте шахматные задачи.</string>
+    <string name="onboarding_page_3_title">Станьте сильнее</string>
+    <string name="onboarding_page_3_description">Отслеживайте прогресс и совершенствуйте шахматные навыки.</string>
+
+    <!-- Login -->
+    <string name="login_title">С возвращением</string>
+    <string name="login_subtitle">Войдите для синхронизации партий или сразу откройте Chessman в гостевом режиме.</string>
+    <string name="login_identifier_label">Эл. почта или имя пользователя</string>
+    <string name="login_identifier_placeholder">player@chessman.app</string>
+    <string name="login_password_label">Пароль</string>
+    <string name="login_password_placeholder">Введите пароль</string>
+    <string name="login_remember_me">Запомнить меня</string>
+    <string name="login_button">Войти</string>
+    <string name="login_guest_button">Продолжить как гость</string>
+    <string name="login_no_account_prompt">Впервые в Chessman?</string>
+    <string name="login_register_link">Создать аккаунт</string>
+
+    <!-- Registration -->
+    <string name="register_title">Создать аккаунт</string>
+    <string name="register_subtitle">Настройте профиль игрока Chessman для будущих сетевых функций.</string>
+    <string name="register_username_label">Имя пользователя</string>
+    <string name="register_username_placeholder">grandmaster_ru</string>
+    <string name="register_email_label">Электронная почта</string>
+    <string name="register_email_placeholder">player@chessman.app</string>
+    <string name="register_password_label">Пароль</string>
+    <string name="register_confirm_password_label">Подтвердите пароль</string>
+    <string name="register_terms_label">Я принимаю Условия использования и Политику конфиденциальности Chessman.</string>
+    <string name="register_button">Зарегистрироваться</string>
+    <string name="register_have_account_prompt">Уже есть аккаунт?</string>
+    <string name="register_login_link">Войти</string>
+
+    <!-- Validation & honest backend-pending notices -->
+    <string name="validation_identifier_required">Введите эл. почту или имя пользователя.</string>
+    <string name="validation_username_required">Введите имя пользователя.</string>
+    <string name="validation_username_invalid">Имя пользователя должно содержать 3–24 латинских буквы, цифры или _.</string>
+    <string name="validation_email_required">Введите адрес электронной почты.</string>
+    <string name="validation_email_invalid">Введите корректный адрес электронной почты.</string>
+    <string name="validation_password_required">Введите пароль.</string>
+    <string name="validation_password_complexity">Пароль должен содержать хотя бы одну букву и одну цифру.</string>
+    <string name="validation_confirm_password_mismatch">Пароли не совпадают.</string>
+    <string name="validation_terms_required">Примите Условия использования, чтобы продолжить.</string>
+    <string name="auth_backend_unavailable_title">Серверная авторизация в разработке</string>
+    <string name="auth_backend_unavailable_message">Вход и регистрация через сервер ещё не подключены. Используйте гостевой режим для локального знакомства с приложением.</string>
+
+    <!-- Home Placeholder -->
+    <string name="home_placeholder_title">Пространство Chessman</string>
+    <string name="home_guest_badge">Гостевой режим</string>
+    <string name="home_placeholder_heading">Всё готово к партии</string>
+    <string name="home_placeholder_description">Вы завершили начальную настройку Chessman. Игровой экран, локальное хранение и движок Stockfish появятся в следующих этапах.</string>
+    <string name="home_theme_label">Предпросмотр темы</string>
+    <string name="home_theme_dark">Тёмная тема</string>
+    <string name="home_theme_light">Светлая тема</string>
+    <string name="home_sign_out_button">Вернуться ко входу</string>
+    <string name="home_replay_onboarding_button">Повторить знакомство</string>
+
+    <!-- Home & Game Selection (Milestone 5) -->
+    <string name="home_title">Chessman</string>
+    <string name="home_subtitle">Выберите локальный режим или продолжите сохранённую партию.</string>
+    <string name="home_play_section_title">Локальная игра</string>
+    <string name="home_local_two_player_title">Игра вдвоём</string>
+    <string name="home_local_two_player_desc">Игра на одном устройстве с полными правилами ФИДЕ и шахматными часами.</string>
+    <string name="home_local_practice_title">Практика</string>
+    <string name="home_local_practice_desc">Свободная доска без таймера с отменой, повтором ходов и перезапуском.</string>
+    <string name="home_time_control_label">Контроль времени</string>
+    <string name="home_resume_section_title">Продолжить партию</string>
+    <string name="home_resume_button">Продолжить</string>
+    <string name="home_delete_saved_cd">Удалить сохранённую партию</string>
+    <string name="home_saved_move_count">%1$d полуходов</string>
+    <string name="home_saved_turn_white">Ход белых</string>
+    <string name="home_saved_turn_black">Ход чёрных</string>
+    <string name="home_account_section_title">Сеанс и настройки</string>
+
+    <!-- Time Controls -->
+    <string name="time_control_unlimited">Без таймера</string>
+    <string name="time_control_5_min">5 мин</string>
+    <string name="time_control_10_min">10 мин</string>
+    <string name="time_control_15_min">15 мин</string>
+
+    <!-- Game Modes & Players -->
+    <string name="game_mode_local_two_player">Игра вдвоём</string>
+    <string name="game_mode_local_practice">Практика</string>
+    <string name="game_mode_vs_ai">Против ИИ</string>
+    <string name="player_white">Белые</string>
+    <string name="player_black">Чёрные</string>
+
+    <!-- Game Status -->
+    <string name="game_turn_white">Ход белых</string>
+    <string name="game_turn_black">Ход чёрных</string>
+    <string name="game_status_check">Шах</string>
+    <string name="game_status_paused">Пауза</string>
+    <string name="game_status_checkmate">Мат</string>
+    <string name="game_status_stalemate">Пат</string>
+    <string name="game_status_draw">Ничья</string>
+    <string name="game_status_resigned">Сдача</string>
+    <string name="game_status_timeout">Время вышло</string>
+    <string name="game_material_advantage">+%1$d</string>
+
+    <!-- Board Accessibility -->
+    <string name="cd_chessboard">Интерактивная шахматная доска</string>
+    <string name="cd_empty_square">Пустое поле %1$s</string>
+    <string name="cd_square_selected">выбрано</string>
+    <string name="cd_square_legal_destination">доступный ход</string>
+    <string name="cd_square_capture_destination">возможно взятие</string>
+    <string name="cd_square_in_check">под шахом</string>
+
+    <!-- Game Controls & Actions -->
+    <string name="game_action_undo">Назад</string>
+    <string name="game_action_redo">Вперёд</string>
+    <string name="game_action_flip">Поворот</string>
+    <string name="game_action_restart">Заново</string>
+    <string name="game_action_save_exit">Сохранить</string>
+    <string name="game_action_pause">Пауза часов</string>
+    <string name="game_action_resume">Продолжить часы</string>
+    <string name="game_action_resign">Сдаться</string>
+    <string name="game_action_agree_draw">Ничья</string>
+    <string name="game_action_more">Дополнительные действия</string>
+    <string name="game_action_move_history">История ходов</string>
+    <string name="game_claim_draw_threefold">Ничья (3 повтора)</string>
+    <string name="game_claim_draw_fifty_move">Ничья (50 ходов)</string>
+
+    <!-- Move History -->
+    <string name="game_move_history_title">История ходов</string>
+    <string name="game_move_history_empty">Ходов пока нет</string>
+
+    <!-- Promotion -->
+    <string name="game_promotion_title">Превращение пешки</string>
+    <string name="game_promotion_subtitle">Выберите фигуру для превращения пешки.</string>
+
+    <!-- Confirmations -->
+    <string name="game_resign_title">Сдаться в партии?</string>
+    <string name="game_resign_message">%1$s сдаётся и уступает победу сопернику.</string>
+    <string name="game_resign_confirm">Сдаться</string>
+    <string name="game_agree_draw_title">Согласиться на ничью?</string>
+    <string name="game_agree_draw_message">Оба игрока согласны завершить текущую партию вничью.</string>
+    <string name="game_agree_draw_confirm">Ничья</string>
+    <string name="game_restart_title">Начать партию заново?</string>
+    <string name="game_restart_message">Начать новую партию с начальной позиции с выбранным контролем времени.</string>
+    <string name="game_restart_confirm">Начать заново</string>
+    <string name="game_exit_title">Выйти из партии?</string>
+    <string name="game_exit_message">Сохраните прогресс для продолжения позже или закройте незавершённую партию без сохранения.</string>
+    <string name="game_exit_save_action">Сохранить и выйти</string>
+    <string name="game_exit_discard_action">Не сохранять</string>
+
+    <!-- Game Result -->
+    <string name="game_result_white_wins">Победа белых</string>
+    <string name="game_result_black_wins">Победа чёрных</string>
+    <string name="game_result_draw">Ничья</string>
+    <string name="game_result_reason_checkmate">Мат</string>
+    <string name="game_result_reason_stalemate">Пат</string>
+    <string name="game_result_reason_resignation">Сдача партии</string>
+    <string name="game_result_reason_timeout">Истекло время</string>
+    <string name="game_result_reason_insufficient_material">Недостаточно материала</string>
+    <string name="game_result_reason_threefold">Троекратное повторение</string>
+    <string name="game_result_reason_fivefold">Пятикратное повторение</string>
+    <string name="game_result_reason_fifty_move">Правило 50 ходов</string>
+    <string name="game_result_reason_seventy_five_move">Правило 75 ходов</string>
+    <string name="game_result_reason_agreement">По соглашению сторон</string>
+    <string name="game_result_moves_label">Ходы</string>
+    <string name="game_result_duration_label">Длительность</string>
+    <string name="game_result_new_game">Новая партия</string>
+    <string name="game_result_return_home">На главную</string>
+    <string name="game_result_review_board">Осмотреть доску</string>
+
+    <!-- Errors -->
+    <string name="game_error_load_failed">Не удалось загрузить сохранённую партию.</string>
+    <string name="game_error_save_failed">Не удалось сохранить партию локально.</string>
+    <string name="game_error_action_failed">Не удалось выполнить действие.</string>
+    <string name="game_error_dismiss">Закрыть</string>
+</resources>

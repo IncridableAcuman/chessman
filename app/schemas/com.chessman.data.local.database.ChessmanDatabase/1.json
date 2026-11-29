@@ -1,0 +1,419 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "60c58cc1ffbe8f6e2a1e9de0d12656ea",
+    "entities": [
+      {
+        "tableName": "players",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `display_name` TEXT NOT NULL, `avatar_id` TEXT, `created_at_epoch_millis` INTEGER NOT NULL, `updated_at_epoch_millis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "display_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avatarId",
+            "columnName": "avatar_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtEpochMillis",
+            "columnName": "created_at_epoch_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMillis",
+            "columnName": "updated_at_epoch_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "games",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `local_player_id` TEXT, `mode` TEXT NOT NULL, `status` TEXT NOT NULL, `result_type` TEXT NOT NULL, `winner_color` TEXT, `win_reason` TEXT, `draw_reason` TEXT, `is_automatic_draw` INTEGER, `initial_fen` TEXT NOT NULL, `final_fen` TEXT NOT NULL, `move_count` INTEGER NOT NULL, `pgn` TEXT, `duration_millis` INTEGER, `started_at_epoch_millis` INTEGER NOT NULL, `ended_at_epoch_millis` INTEGER, `white_id` TEXT NOT NULL, `white_name` TEXT NOT NULL, `white_is_human` INTEGER NOT NULL, `white_rating` INTEGER, `white_difficulty` TEXT, `black_id` TEXT NOT NULL, `black_name` TEXT NOT NULL, `black_is_human` INTEGER NOT NULL, `black_rating` INTEGER, `black_difficulty` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`local_player_id`) REFERENCES `players`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localPlayerId",
+            "columnName": "local_player_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mode",
+            "columnName": "mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resultType",
+            "columnName": "result_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "winnerColor",
+            "columnName": "winner_color",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "winReason",
+            "columnName": "win_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "drawReason",
+            "columnName": "draw_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isAutomaticDraw",
+            "columnName": "is_automatic_draw",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "initialFen",
+            "columnName": "initial_fen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finalFen",
+            "columnName": "final_fen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moveCount",
+            "columnName": "move_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pgn",
+            "columnName": "pgn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "durationMillis",
+            "columnName": "duration_millis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "startedAtEpochMillis",
+            "columnName": "started_at_epoch_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endedAtEpochMillis",
+            "columnName": "ended_at_epoch_millis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "whitePlayer.id",
+            "columnName": "white_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whitePlayer.name",
+            "columnName": "white_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whitePlayer.isHuman",
+            "columnName": "white_is_human",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whitePlayer.rating",
+            "columnName": "white_rating",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "whitePlayer.difficulty",
+            "columnName": "white_difficulty",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "blackPlayer.id",
+            "columnName": "black_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blackPlayer.name",
+            "columnName": "black_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blackPlayer.isHuman",
+            "columnName": "black_is_human",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blackPlayer.rating",
+            "columnName": "black_rating",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "blackPlayer.difficulty",
+            "columnName": "black_difficulty",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_games_local_player_id",
+            "unique": false,
+            "columnNames": [
+              "local_player_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_games_local_player_id` ON `${TABLE_NAME}` (`local_player_id`)"
+          },
+          {
+            "name": "index_games_started_at_epoch_millis",
+            "unique": false,
+            "columnNames": [
+              "started_at_epoch_millis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_games_started_at_epoch_millis` ON `${TABLE_NAME}` (`started_at_epoch_millis`)"
+          },
+          {
+            "name": "index_games_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_games_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_games_mode",
+            "unique": false,
+            "columnNames": [
+              "mode"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_games_mode` ON `${TABLE_NAME}` (`mode`)"
+          },
+          {
+            "name": "index_games_result_type",
+            "unique": false,
+            "columnNames": [
+              "result_type"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_games_result_type` ON `${TABLE_NAME}` (`result_type`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "players",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "local_player_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "saved_games",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`game_id` TEXT NOT NULL, `current_fen` TEXT NOT NULL, `active_color` TEXT NOT NULL, `halfmove_clock` INTEGER NOT NULL, `fullmove_number` INTEGER NOT NULL, `move_uci_history_json` TEXT NOT NULL, `clock_history_json` TEXT NOT NULL, `redo_entries_json` TEXT NOT NULL, `current_clock_json` TEXT, `saved_at_epoch_millis` INTEGER NOT NULL, PRIMARY KEY(`game_id`), FOREIGN KEY(`game_id`) REFERENCES `games`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "gameId",
+            "columnName": "game_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentFen",
+            "columnName": "current_fen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeColor",
+            "columnName": "active_color",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "halfmoveClock",
+            "columnName": "halfmove_clock",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullmoveNumber",
+            "columnName": "fullmove_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moveUciHistoryJson",
+            "columnName": "move_uci_history_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clockHistoryJson",
+            "columnName": "clock_history_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "redoEntriesJson",
+            "columnName": "redo_entries_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentClockJson",
+            "columnName": "current_clock_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "savedAtEpochMillis",
+            "columnName": "saved_at_epoch_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "game_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "games",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "game_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "player_statistics",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`player_id` TEXT NOT NULL, `current_rating` INTEGER, `best_rating` INTEGER, `puzzles_solved` INTEGER NOT NULL, `current_puzzle_streak` INTEGER NOT NULL, `best_puzzle_streak` INTEGER NOT NULL, `updated_at_epoch_millis` INTEGER NOT NULL, PRIMARY KEY(`player_id`), FOREIGN KEY(`player_id`) REFERENCES `players`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "playerId",
+            "columnName": "player_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentRating",
+            "columnName": "current_rating",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bestRating",
+            "columnName": "best_rating",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "puzzlesSolved",
+            "columnName": "puzzles_solved",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentPuzzleStreak",
+            "columnName": "current_puzzle_streak",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bestPuzzleStreak",
+            "columnName": "best_puzzle_streak",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMillis",
+            "columnName": "updated_at_epoch_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "player_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "players",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "player_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '60c58cc1ffbe8f6e2a1e9de0d12656ea')"
+    ]
+  }
+}

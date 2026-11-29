@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chessman</string>
+
+    <!-- Common actions & accessibility -->
+    <string name="action_retry">Retry</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_next">Next</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_get_started">Get Started</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+    <string name="cd_brand_emblem">Chessman royal emblem</string>
+    <string name="cd_chessboard_preview">Chessboard preview illustration</string>
+    <string name="cd_chess_piece_on_square">%1$s %2$s on %3$s</string>
+    <string name="cd_onboarding_page_indicator">Onboarding page %1$d of %2$d</string>
+    <string name="cd_toggle_theme">Switch color theme</string>
+
+    <!-- Chess piece names for accessibility -->
+    <string name="piece_color_white">White</string>
+    <string name="piece_color_black">Black</string>
+    <string name="piece_type_king">King</string>
+    <string name="piece_type_queen">Queen</string>
+    <string name="piece_type_rook">Rook</string>
+    <string name="piece_type_bishop">Bishop</string>
+    <string name="piece_type_knight">Knight</string>
+    <string name="piece_type_pawn">Pawn</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Precision Chess Training &amp; Play</string>
+    <string name="splash_loading">Preparing your board…</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_page_1_title">Master the Game</string>
+    <string name="onboarding_page_1_description">Learn chess and improve your strategic thinking.</string>
+    <string name="onboarding_page_2_title">Challenge Yourself</string>
+    <string name="onboarding_page_2_description">Play against intelligent opponents and solve chess puzzles.</string>
+    <string name="onboarding_page_3_title">Become a Better Player</string>
+    <string name="onboarding_page_3_description">Track your progress and develop your chess skills.</string>
+
+    <!-- Login -->
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to sync your games, or explore Chessman immediately as a guest.</string>
+    <string name="login_identifier_label">Email or username</string>
+    <string name="login_identifier_placeholder">player@chessman.app</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_password_placeholder">Enter your password</string>
+    <string name="login_remember_me">Remember me</string>
+    <string name="login_button">Sign In</string>
+    <string name="login_guest_button">Continue as Guest</string>
+    <string name="login_no_account_prompt">New to Chessman?</string>
+    <string name="login_register_link">Create Account</string>
+
+    <!-- Registration -->
+    <string name="register_title">Create Account</string>
+    <string name="register_subtitle">Set up your Chessman player profile for upcoming online services.</string>
+    <string name="register_username_label">Username</string>
+    <string name="register_username_placeholder">grandmaster_uz</string>
+    <string name="register_email_label">Email</string>
+    <string name="register_email_placeholder">player@chessman.app</string>
+    <string name="register_password_label">Password</string>
+    <string name="register_confirm_password_label">Confirm password</string>
+    <string name="register_terms_label">I accept the Chessman Terms of Service and Privacy Policy.</string>
+    <string name="register_button">Create Account</string>
+    <string name="register_have_account_prompt">Already have an account?</string>
+    <string name="register_login_link">Sign In</string>
+
+    <!-- Validation & honest backend-pending notices -->
+    <string name="validation_identifier_required">Enter your email or username.</string>
+    <string name="validation_username_required">Enter a username.</string>
+    <string name="validation_username_invalid">Username must be 3–24 letters, digits, or underscores.</string>
+    <string name="validation_email_required">Enter your email address.</string>
+    <string name="validation_email_invalid">Enter a valid email address.</string>
+    <string name="validation_password_required">Enter a password.</string>
+    <string name="validation_password_complexity">Password must include at least one letter and one digit.</string>
+    <string name="validation_confirm_password_mismatch">Passwords do not match.</string>
+    <string name="validation_terms_required">Please accept the Terms of Service to continue.</string>
+    <string name="auth_backend_unavailable_title">Online Authentication Pending</string>
+    <string name="auth_backend_unavailable_message">Backend sign-in and account registration are not connected yet. Continue as a guest to preview the app locally.</string>
+
+    <!-- Home Placeholder (Milestone 3 boundary) -->
+    <string name="home_placeholder_title">Chessman Workspace</string>
+    <string name="home_guest_badge">Guest Session</string>
+    <string name="home_placeholder_heading">Ready for the Board</string>
+    <string name="home_placeholder_description">You have completed the Chessman entry flow. Gameplay, local persistence, and Stockfish AI arrive in upcoming milestones.</string>
+    <string name="home_theme_label">Theme Preview</string>
+    <string name="home_theme_dark">Dark Theme</string>
+    <string name="home_theme_light">Light Theme</string>
+    <string name="home_sign_out_button">Return to Sign In</string>
+    <string name="home_replay_onboarding_button">Replay Onboarding</string>
+
+    <!-- Home & Game Selection (Milestone 5) -->
+    <string name="home_title">Chessman</string>
+    <string name="home_subtitle">Choose a local match or continue where you left off.</string>
+    <string name="home_play_section_title">Local Play</string>
+    <string name="home_local_two_player_title">Local Two-Player</string>
+    <string name="home_local_two_player_desc">Pass-and-play on this device with full FIDE rules and chess clocks.</string>
+    <string name="home_local_practice_title">Local Practice</string>
+    <string name="home_local_practice_desc">Untimed board with undo, redo, and restart for study and analysis.</string>
+    <string name="home_time_control_label">Time Control</string>
+    <string name="home_resume_section_title">Resume Saved Game</string>
+    <string name="home_resume_button">Resume</string>
+    <string name="home_delete_saved_cd">Delete saved game</string>
+    <string name="home_saved_move_count">%1$d plies</string>
+    <string name="home_saved_turn_white">White to move</string>
+    <string name="home_saved_turn_black">Black to move</string>
+    <string name="home_account_section_title">Session &amp; Preferences</string>
+
+    <!-- Time Controls -->
+    <string name="time_control_unlimited">Unlimited</string>
+    <string name="time_control_5_min">5 min</string>
+    <string name="time_control_10_min">10 min</string>
+    <string name="time_control_15_min">15 min</string>
+
+    <!-- Game Modes & Players -->
+    <string name="game_mode_local_two_player">Local Two-Player</string>
+    <string name="game_mode_local_practice">Local Practice</string>
+    <string name="game_mode_vs_ai">Play vs AI</string>
+    <string name="player_white">White</string>
+    <string name="player_black">Black</string>
+
+    <!-- Game Status -->
+    <string name="game_turn_white">White to move</string>
+    <string name="game_turn_black">Black to move</string>
+    <string name="game_status_check">Check</string>
+    <string name="game_status_paused">Paused</string>
+    <string name="game_status_checkmate">Checkmate</string>
+    <string name="game_status_stalemate">Stalemate</string>
+    <string name="game_status_draw">Draw</string>
+    <string name="game_status_resigned">Resigned</string>
+    <string name="game_status_timeout">Time Out</string>
+    <string name="game_material_advantage">+%1$d</string>
+
+    <!-- Board Accessibility -->
+    <string name="cd_chessboard">Interactive chessboard</string>
+    <string name="cd_empty_square">Empty square %1$s</string>
+    <string name="cd_square_selected">selected</string>
+    <string name="cd_square_legal_destination">legal destination</string>
+    <string name="cd_square_capture_destination">capture available</string>
+    <string name="cd_square_in_check">in check</string>
+
+    <!-- Game Controls & Actions -->
+    <string name="game_action_undo">Undo</string>
+    <string name="game_action_redo">Redo</string>
+    <string name="game_action_flip">Flip</string>
+    <string name="game_action_restart">Restart</string>
+    <string name="game_action_save_exit">Save &amp; Exit</string>
+    <string name="game_action_pause">Pause clock</string>
+    <string name="game_action_resume">Resume clock</string>
+    <string name="game_action_resign">Resign</string>
+    <string name="game_action_agree_draw">Agree Draw</string>
+    <string name="game_action_more">More game actions</string>
+    <string name="game_action_move_history">Move History</string>
+    <string name="game_claim_draw_threefold">Claim Draw (3-Fold)</string>
+    <string name="game_claim_draw_fifty_move">Claim Draw (50-Move)</string>
+
+    <!-- Move History -->
+    <string name="game_move_history_title">Move History</string>
+    <string name="game_move_history_empty">No moves played yet</string>
+
+    <!-- Promotion -->
+    <string name="game_promotion_title">Promote Pawn</string>
+    <string name="game_promotion_subtitle">Choose the piece to promote your pawn into.</string>
+
+    <!-- Confirmations -->
+    <string name="game_resign_title">Resign Match?</string>
+    <string name="game_resign_message">%1$s will resign and concede the match.</string>
+    <string name="game_resign_confirm">Resign</string>
+    <string name="game_agree_draw_title">Agree to a Draw?</string>
+    <string name="game_agree_draw_message">Both players agree to end the current game as a draw.</string>
+    <string name="game_agree_draw_confirm">Agree Draw</string>
+    <string name="game_restart_title">Restart Game?</string>
+    <string name="game_restart_message">Start a fresh game from the opening position with the selected time control.</string>
+    <string name="game_restart_confirm">Restart</string>
+    <string name="game_exit_title">Leave Current Game?</string>
+    <string name="game_exit_message">Save your progress to resume later, or discard this unfinished session.</string>
+    <string name="game_exit_save_action">Save &amp; Exit</string>
+    <string name="game_exit_discard_action">Discard</string>
+
+    <!-- Game Result -->
+    <string name="game_result_white_wins">White Wins</string>
+    <string name="game_result_black_wins">Black Wins</string>
+    <string name="game_result_draw">Draw</string>
+    <string name="game_result_reason_checkmate">By checkmate</string>
+    <string name="game_result_reason_stalemate">By stalemate</string>
+    <string name="game_result_reason_resignation">By resignation</string>
+    <string name="game_result_reason_timeout">On time</string>
+    <string name="game_result_reason_insufficient_material">Insufficient material</string>
+    <string name="game_result_reason_threefold">Threefold repetition claim</string>
+    <string name="game_result_reason_fivefold">Fivefold repetition</string>
+    <string name="game_result_reason_fifty_move">Fifty-move rule claim</string>
+    <string name="game_result_reason_seventy_five_move">Seventy-five-move rule</string>
+    <string name="game_result_reason_agreement">Mutual agreement</string>
+    <string name="game_result_moves_label">Moves</string>
+    <string name="game_result_duration_label">Duration</string>
+    <string name="game_result_new_game">New Game</string>
+    <string name="game_result_return_home">Return Home</string>
+    <string name="game_result_review_board">Review Board</string>
+
+    <!-- Errors -->
+    <string name="game_error_load_failed">Could not load the saved game.</string>
+    <string name="game_error_save_failed">Could not save the game locally.</string>
+    <string name="game_error_action_failed">Unable to apply game action.</string>
+    <string name="game_error_dismiss">Dismiss</string>
+</resources>
