@@ -1,6 +1,7 @@
 package com.chessman.presentation.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,11 @@ fun HomeRoute(
     onNavigateToGame: (GameLaunchRequest) -> Unit,
     onNavigateToLogin: () -> Unit,
     onNavigateToOnboarding: () -> Unit,
+    onNavigateToAiSetup: () -> Unit = {},
+    onNavigateToPuzzles: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -74,6 +80,7 @@ fun HomeRoute(
                         incrementSeconds = effect.timeControl.incrementSeconds,
                     ),
                 )
+                HomeEffect.NavigateToAiSetup -> onNavigateToAiSetup()
                 HomeEffect.NavigateToLogin -> onNavigateToLogin()
                 HomeEffect.NavigateToOnboarding -> onNavigateToOnboarding()
             }
@@ -86,11 +93,16 @@ fun HomeRoute(
         onSelectTimeControl = viewModel::selectTimeControl,
         onStartLocalTwoPlayer = viewModel::startLocalTwoPlayer,
         onStartLocalPractice = viewModel::startLocalPractice,
+        onOpenAiSetup = viewModel::openAiSetup,
         onResumeSavedGame = viewModel::resumeSavedGame,
         onDeleteSavedGame = viewModel::deleteSavedGame,
         onToggleTheme = viewModel::toggleTheme,
         onSignOutToLogin = viewModel::signOutToLogin,
         onReplayOnboarding = viewModel::replayOnboarding,
+        onOpenPuzzles = onNavigateToPuzzles,
+        onOpenHistory = onNavigateToHistory,
+        onOpenProfile = onNavigateToProfile,
+        onOpenSettings = onNavigateToSettings,
     )
 }
 
@@ -108,6 +120,11 @@ fun HomeScreen(
     onSignOutToLogin: () -> Unit,
     onReplayOnboarding: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAiSetup: () -> Unit = {},
+    onOpenPuzzles: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val colors = ChessmanTheme.colors
     val spacing = ChessmanTheme.spacing
@@ -222,12 +239,42 @@ fun HomeScreen(
                     }
                 }
 
-                // Local Play Modes
+                // Play Modes
                 Text(
                     text = stringResource(R.string.home_play_section_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
+
+                ChessmanCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = ChessmanIcons.Ai,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(modifier = Modifier.width(spacing.sm))
+                        Text(
+                            text = stringResource(R.string.home_play_vs_ai_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colors.textPrimary,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(spacing.xs))
+                    Text(
+                        text = stringResource(R.string.home_play_vs_ai_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                    )
+                    Spacer(modifier = Modifier.height(spacing.md))
+                    ChessmanButton(
+                        text = stringResource(R.string.home_play_vs_ai_title),
+                        onClick = onOpenAiSetup,
+                        leadingIcon = ChessmanIcons.Ai,
+                        modifier = Modifier.testTag("home_play_vs_ai_button"),
+                    )
+                }
 
                 ChessmanCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -315,6 +362,55 @@ fun HomeScreen(
                     )
                 }
 
+                // Training, records, and preferences entry points
+                Text(
+                    text = stringResource(R.string.home_section_explore),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    HomeShortcutTile(
+                        icon = ChessmanIcons.Puzzle,
+                        title = stringResource(R.string.home_nav_puzzles),
+                        description = stringResource(R.string.home_nav_puzzles_desc),
+                        onClick = onOpenPuzzles,
+                        tag = "home_nav_puzzles",
+                        modifier = Modifier.weight(1f),
+                    )
+                    HomeShortcutTile(
+                        icon = ChessmanIcons.History,
+                        title = stringResource(R.string.home_nav_history),
+                        description = stringResource(R.string.home_nav_history_desc),
+                        onClick = onOpenHistory,
+                        tag = "home_nav_history",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    HomeShortcutTile(
+                        icon = ChessmanIcons.Account,
+                        title = stringResource(R.string.home_nav_profile),
+                        description = stringResource(R.string.home_nav_profile_desc),
+                        onClick = onOpenProfile,
+                        tag = "home_nav_profile",
+                        modifier = Modifier.weight(1f),
+                    )
+                    HomeShortcutTile(
+                        icon = ChessmanIcons.Settings,
+                        title = stringResource(R.string.home_nav_settings),
+                        description = stringResource(R.string.home_nav_settings_desc),
+                        onClick = onOpenSettings,
+                        tag = "home_nav_settings",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
                 // Session actions preserved from entry flow
                 Text(
                     text = stringResource(R.string.home_account_section_title),
@@ -337,16 +433,69 @@ fun HomeScreen(
 }
 
 @Composable
+private fun HomeShortcutTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ChessmanTheme.colors
+    Surface(
+        modifier = modifier
+            .testTag(tag)
+            .clickable(onClick = onClick),
+        shape = ChessmanTheme.shapes.card,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        tonalElevation = 2.dp,
+    ) {
+        Column(modifier = Modifier.padding(ChessmanTheme.spacing.md)) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(modifier = Modifier.height(ChessmanTheme.spacing.xs))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SavedGameCard(
     summary: SavedGameSummary,
     onResume: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = ChessmanTheme.colors
+    val aiOpponentLabel = if (summary.mode == GameMode.VS_AI) {
+        val aiPlayer = listOf(summary.whitePlayer, summary.blackPlayer).firstOrNull { !it.isHuman }
+        aiPlayer?.name
+    } else {
+        null
+    }
     val modeLabel = when (summary.mode) {
         GameMode.LOCAL_MULTIPLAYER -> stringResource(R.string.game_mode_local_two_player)
         GameMode.LOCAL_PRACTICE -> stringResource(R.string.game_mode_local_practice)
-        GameMode.VS_AI -> stringResource(R.string.game_mode_vs_ai)
+        GameMode.VS_AI -> aiOpponentLabel?.let {
+            "${stringResource(R.string.game_mode_vs_ai)} • $it"
+        } ?: stringResource(R.string.game_mode_vs_ai)
     }
     val turnLabel = stringResource(
         if (summary.activeColor == PieceColor.WHITE) {

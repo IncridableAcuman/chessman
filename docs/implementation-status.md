@@ -13,7 +13,7 @@ This document tracks **verified, implemented** progress only. Features are marke
 | **Milestone 3:** Design System, Localization & Entry Flow | **Completed** | Design system, 12 piece vectors, `ChessBoardPreview`, `en`/`uz`/`ru` localization, DataStore entry prefs, type-safe Navigation, Splash, Onboarding, Login, Register, Guest Mode, unit + Compose UI tests compiled |
 | **Milestone 4:** Local Persistence & Preferences | **Completed** | Room database (`ChessmanDatabase` v1 + schema export + migration registry), 4 entities/4 DAOs, lossless `ChessGame` mapper, derived statistics calculator, typed DataStore `AppSettingsRepository`, Hilt bindings, 16 new JVM unit tests + 4 compiled instrumented Room/migration tests verified |
 | **Milestone 5:** Chess Game Screen & Local Multiplayer | **Completed** | Interactive 8×8 board, Local Two-Player & Local Practice, promotion modal, SAN move history, monotonic chess clock, FIDE draw claims/resign/agreement, result dialog, save/resume & history persistence, `en`/`uz`/`ru` translations, 13 new JVM unit tests + 4 compiled Compose UI tests verified |
-| **Milestone 6:** Play vs AI (Stockfish JNI) | Not Started | — |
+| **Milestone 6:** Play vs AI (Stockfish JNI) | **In Progress (Engine & Domain Verified; App Blocked)** | Stockfish `sf_19` + NNUE (`nn-1a298aa575a0.nnue`) JNI/CMake + 16 KB alignment + UCI gateway + `FindBestAiMoveUseCase` + 50 JVM tests across `:chess-domain` & `:chess-engine` verified; `:app` compilation blocked by external incomplete M07/M08 string resources |
 | **Milestone 7:** Home Dashboard, Puzzles & Lessons | Not Started | — |
 | **Milestone 8:** Profile, Match History, Settings & Final Polish | Not Started | — |
 
@@ -85,3 +85,19 @@ This document tracks **verified, implemented** progress only. Features are marke
   - `./gradlew :app:testDebugUnitTest` → `BUILD SUCCESSFUL` (41 tests passed, 0 failed, 0 skipped: 31 existing + 9 new in `GameViewModelTest` + 1 new in `HomeViewModelTest`)
   - `./gradlew :app:compileDebugAndroidTestKotlin` → `BUILD SUCCESSFUL` (12 existing instrumented tests + 4 new Compose UI tests in `GameFlowComposeUiTest`; instrumentation execution not run because no Android emulator or device is attached)
   - `./gradlew build` → `BUILD SUCCESSFUL` (82 total JVM unit tests passed across `:chess-domain`, `:chess-engine`, and `:app`, including Release R8 minification and Android lint)
+
+### Milestone 6 (In Progress — Native/Engine/Domain Verified; App Blocked by External M07/M08 Work)
+- **Native Stockfish Engine (`:chess-engine`):**
+  - Vendored official Stockfish **`sf_19`** (`edb0d9db6731067ec50ce619ff372b463bc4dd5d`, GPL-3.0 `Copying.txt`) in `chess-engine/src/main/cpp/stockfish/` and verified NNUE network `nn-1a298aa575a0.nnue` (SHA-256 `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2`) in `chess-engine/src/main/assets/nnue/`.
+  - Implemented thread-safe C++ UCI stream bridge (`uci_bridge.h`/`uci_bridge.cpp`), JNI bindings (`stockfish_jni.cpp`), `CMakeLists.txt` (`-DNNUE_EMBEDDING_OFF`, `-Wl,-z,max-page-size=16384`), and consumer ProGuard keep rule.
+  - Built `libchessman_stockfish.so` across `arm64-v8a`, `armeabi-v7a`, and `x86_64` in both Debug and Release, verified `0x4000` (16 KB) ELF `LOAD` alignment via `llvm-readelf`.
+- **UCI Controller & Domain/DataStore Contracts:**
+  - Implemented `UciProtocolCodec`, `UciEngineTransport` / `StockfishJniTransport`, `StockfishNativeBridge`, and coroutine-safe `StockfishChessEngineGateway`.
+  - Added `FindBestAiMoveUseCase` (`:chess-domain`) and persisted AI setup defaults (`MEDIUM`, `WHITE`, `10 min`) in `AppSettings` / `DataStoreAppSettingsRepository`.
+- **Presentation & DI (`:app` — Pending M07/M08 Resolution for Compilation):**
+  - Implemented `EngineModule`, `AiSetupViewModel`/`AiSetupScreen`, `HomeScreen`/`HomeViewModel` AI entry, `GameContract`/`GameViewModel`/`GameScreen` AI orchestration (`VS_AI` undo/redo, cancellation, stale-result guard, human-as-Black auto-flip, retry banner), `en`/`uz`/`ru` M06 strings, and AI unit/UI tests.
+- **Verification Results:**
+  - `./gradlew :chess-domain:test --rerun-tasks` → `BUILD SUCCESSFUL` (43 tests passed, 0 failed, 0 skipped)
+  - `./gradlew :chess-engine:testDebugUnitTest --rerun-tasks` → `BUILD SUCCESSFUL` (7 tests passed, 0 failed, 0 skipped)
+  - `./gradlew :chess-engine:compileDebugAndroidTestKotlin :chess-engine:assembleRelease` → `BUILD SUCCESSFUL`
+  - `./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin` → blocked in `:app:compileDebugKotlin` by unresolved `R.string.*` references in external incomplete M07/M08 files (`MatchHistoryScreen.kt`, `ProfileScreen.kt`, `ProfileViewModel.kt`, `SettingsScreen.kt`); zero errors in M06 files.

@@ -9,7 +9,9 @@ import com.chessman.domain.model.AppLanguage
 import com.chessman.domain.model.AppSettings
 import com.chessman.domain.model.AppThemeMode
 import com.chessman.domain.model.BoardTheme
+import com.chessman.domain.model.ChessDifficulty
 import com.chessman.domain.model.GameMode
+import com.chessman.domain.model.PieceColor
 import com.chessman.domain.model.PieceTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -48,6 +50,11 @@ class DataStoreAppSettingsRepositoryTest {
         settingsRepo.setCoordinatesEnabled(false)
         settingsRepo.setLegalMoveHintsEnabled(false)
         settingsRepo.setLastSelectedGameMode(GameMode.VS_AI)
+        settingsRepo.setAiSetupPreferences(
+            difficulty = ChessDifficulty.EXPERT,
+            humanColor = PieceColor.BLACK,
+            timeControlMinutes = null,
+        )
 
         val updated = settingsRepo.settings.first()
         assertEquals(AppThemeMode.DARK, updated.themeMode)
@@ -58,6 +65,9 @@ class DataStoreAppSettingsRepositoryTest {
         assertFalse(updated.coordinatesEnabled)
         assertFalse(updated.legalMoveHintsEnabled)
         assertEquals(GameMode.VS_AI, updated.lastSelectedGameMode)
+        assertEquals(ChessDifficulty.EXPERT, updated.lastAiDifficulty)
+        assertEquals(PieceColor.BLACK, updated.lastAiHumanColor)
+        assertEquals(null, updated.lastAiTimeControlMinutes)
 
         // Theme mode synchronizes with existing EntryPreferencesRepository on the same DataStore
         assertEquals(true, entryRepo.entryState.first().darkThemeOverride)
@@ -109,6 +119,9 @@ class DataStoreAppSettingsRepositoryTest {
             prefs[DataStoreAppSettingsRepository.KEY_BOARD_THEME] = "marble_invalid"
             prefs[DataStoreAppSettingsRepository.KEY_PIECE_THEME] = "3d_invalid"
             prefs[DataStoreAppSettingsRepository.KEY_LAST_GAME_MODE] = "BULLET_99"
+            prefs[DataStoreAppSettingsRepository.KEY_AI_DIFFICULTY] = "GRANDMASTER_9000"
+            prefs[DataStoreAppSettingsRepository.KEY_AI_HUMAN_COLOR] = "RED"
+            prefs[DataStoreAppSettingsRepository.KEY_AI_TIME_MINUTES] = -99
             prefs[stringPreferencesKey("unrelated_corrupt_key")] = "xyz"
         }
 

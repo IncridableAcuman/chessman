@@ -6,6 +6,7 @@ import com.chessman.R
 import com.chessman.core.common.UiText
 import com.chessman.domain.model.BoardTheme
 import com.chessman.domain.model.ChessBoard
+import com.chessman.domain.model.ChessDifficulty
 import com.chessman.domain.model.ChessGameResult
 import com.chessman.domain.model.DrawAvailability
 import com.chessman.domain.model.GameMode
@@ -44,6 +45,8 @@ data class GameLaunchRequest(
     val savedGameId: String? = null,
     val timeMinutes: Int? = null,
     val incrementSeconds: Int = 0,
+    val aiDifficulty: ChessDifficulty? = null,
+    val humanColor: PieceColor? = null,
 )
 
 @Immutable
@@ -105,8 +108,15 @@ data class GameUiState(
     val showResultDialog: Boolean = false,
     val selectedTimeControl: TimeControlOption = TimeControlOption.UNLIMITED,
     val isSaving: Boolean = false,
+    val aiDifficulty: ChessDifficulty? = null,
+    val humanColor: PieceColor? = null,
+    val isAiThinking: Boolean = false,
+    val aiSearchFailed: Boolean = false,
 ) {
     val isTerminal: Boolean get() = status.isTerminal
+
+    val isHumanTurn: Boolean
+        get() = mode != GameMode.VS_AI || activeColor == (humanColor ?: PieceColor.WHITE)
 
     val isBoardInputEnabled: Boolean
         get() = !isLoading &&
@@ -114,7 +124,9 @@ data class GameUiState(
             !isTerminal &&
             pendingPromotion == null &&
             !isManuallyPaused &&
-            activeDialog == null
+            activeDialog == null &&
+            !isAiThinking &&
+            isHumanTurn
 }
 
 sealed interface GameUiEvent {
@@ -143,6 +155,7 @@ sealed interface GameUiEvent {
     data object StartNewGameFromResult : GameUiEvent
     data object ReturnHomeFromResult : GameUiEvent
     data object DismissActionError : GameUiEvent
+    data object RetryAiMove : GameUiEvent
     data object RetryLoad : GameUiEvent
     data object ScreenPaused : GameUiEvent
     data object ScreenResumed : GameUiEvent

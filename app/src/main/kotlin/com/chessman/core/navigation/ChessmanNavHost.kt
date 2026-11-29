@@ -10,12 +10,18 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.chessman.presentation.ai.AiSetupRoute
 import com.chessman.presentation.auth.login.LoginRoute
 import com.chessman.presentation.auth.register.RegisterRoute
 import com.chessman.presentation.game.GameLaunchRequest
 import com.chessman.presentation.game.GameRoute
+import com.chessman.presentation.history.MatchHistoryRoute
 import com.chessman.presentation.home.HomeRoute
 import com.chessman.presentation.onboarding.OnboardingRoute
+import com.chessman.presentation.profile.ProfileRoute
+import com.chessman.presentation.puzzles.PuzzleSolverRoute
+import com.chessman.presentation.puzzles.PuzzlesRoute
+import com.chessman.presentation.settings.SettingsRoute
 import com.chessman.presentation.splash.SplashRoute
 
 /**
@@ -92,14 +98,107 @@ fun ChessmanNavHost(
                             savedGameId = request.savedGameId,
                             timeMinutes = request.timeMinutes ?: ChessmanRoute.Game.NO_CLOCK_MINUTES,
                             incrementSeconds = request.incrementSeconds,
+                            aiDifficultyName = request.aiDifficulty?.name,
+                            humanColorName = request.humanColor?.name,
                         ),
                     )
+                },
+                onNavigateToAiSetup = {
+                    navController.navigateSingleTopResumed(ChessmanRoute.AiSetup)
+                },
+                onNavigateToPuzzles = {
+                    navController.navigateSingleTopResumed(ChessmanRoute.Puzzles)
+                },
+                onNavigateToHistory = {
+                    navController.navigateSingleTopResumed(ChessmanRoute.MatchHistory)
+                },
+                onNavigateToProfile = {
+                    navController.navigateSingleTopResumed(ChessmanRoute.Profile)
+                },
+                onNavigateToSettings = {
+                    navController.navigateSingleTopResumed(ChessmanRoute.Settings)
                 },
                 onNavigateToLogin = {
                     navController.navigateClearingEntryStack(ChessmanRoute.Login)
                 },
                 onNavigateToOnboarding = {
                     navController.navigateClearingEntryStack(ChessmanRoute.Onboarding)
+                },
+            )
+        }
+
+        composable<ChessmanRoute.AiSetup> {
+            AiSetupRoute(
+                onNavigateBack = {
+                    if (navController.isCurrentResumed()) {
+                        navController.popBackStack()
+                    }
+                },
+                onStartAiGame = { request ->
+                    navController.navigateReplacingRoot(
+                        destination = ChessmanRoute.Game(
+                            modeName = request.mode.name,
+                            savedGameId = request.savedGameId,
+                            timeMinutes = request.timeMinutes ?: ChessmanRoute.Game.NO_CLOCK_MINUTES,
+                            incrementSeconds = request.incrementSeconds,
+                            aiDifficultyName = request.aiDifficulty?.name,
+                            humanColorName = request.humanColor?.name,
+                        ),
+                        popUpToRoute = ChessmanRoute.AiSetup,
+                    )
+                },
+            )
+        }
+
+        composable<ChessmanRoute.Settings> {
+            SettingsRoute(
+                onNavigateBack = {
+                    if (navController.isCurrentResumed()) {
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+
+        composable<ChessmanRoute.Profile> {
+            ProfileRoute(
+                onNavigateBack = {
+                    if (navController.isCurrentResumed()) {
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+
+        composable<ChessmanRoute.MatchHistory> {
+            MatchHistoryRoute(
+                onNavigateBack = {
+                    if (navController.isCurrentResumed()) {
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+
+        composable<ChessmanRoute.Puzzles> {
+            PuzzlesRoute(
+                onNavigateBack = {
+                    if (navController.isCurrentResumed()) {
+                        navController.popBackStack()
+                    }
+                },
+                onOpenPuzzle = { puzzleId ->
+                    navController.navigateSingleTopResumed(ChessmanRoute.PuzzleSolver(puzzleId))
+                },
+            )
+        }
+
+        composable<ChessmanRoute.PuzzleSolver> {
+            PuzzleSolverRoute(
+                onNavigateBack = {
+                    if (navController.isCurrentResumed()) {
+                        navController.popBackStack()
+                    }
                 },
             )
         }
@@ -112,6 +211,8 @@ fun ChessmanNavHost(
                     savedGameId = route.savedGameId,
                     timeMinutes = route.clockMinutesOrNull,
                     incrementSeconds = route.incrementSeconds,
+                    aiDifficulty = route.aiDifficultyOrNull,
+                    humanColor = route.humanColorOrNull,
                 ),
                 onNavigateBack = {
                     if (navController.isCurrentResumed()) {

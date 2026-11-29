@@ -78,6 +78,7 @@ class HomeViewModelTest {
         assertEquals(listOf(summary), vm.uiState.value.savedGames)
 
         vm.selectTimeControl(TimeControlOption.FIFTEEN_MINUTES)
+        vm.openAiSetup()
         vm.startLocalTwoPlayer()
         vm.startLocalPractice()
         vm.resumeSavedGame(summary)
@@ -85,6 +86,7 @@ class HomeViewModelTest {
 
         assertEquals(
             listOf(
+                HomeEffect.NavigateToAiSetup,
                 HomeEffect.NavigateToGame(GameMode.LOCAL_MULTIPLAYER, null, TimeControlOption.FIFTEEN_MINUTES),
                 HomeEffect.NavigateToGame(GameMode.LOCAL_PRACTICE, null, TimeControlOption.UNLIMITED),
                 HomeEffect.NavigateToGame(GameMode.LOCAL_MULTIPLAYER, "saved-7", TimeControlOption.UNLIMITED),
@@ -127,6 +129,11 @@ class HomeViewModelTest {
         override suspend fun setCoordinatesEnabled(enabled: Boolean) {}
         override suspend fun setLegalMoveHintsEnabled(enabled: Boolean) {}
         override suspend fun setLastSelectedGameMode(gameMode: GameMode) {}
+        override suspend fun setAiSetupPreferences(
+            difficulty: com.chessman.domain.model.ChessDifficulty,
+            humanColor: com.chessman.domain.model.PieceColor,
+            timeControlMinutes: Int?,
+        ) {}
         override suspend fun resetSettings() {}
     }
 }

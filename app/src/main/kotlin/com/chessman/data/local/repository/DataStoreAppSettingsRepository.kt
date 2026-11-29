@@ -5,12 +5,15 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.chessman.domain.model.AppLanguage
 import com.chessman.domain.model.AppSettings
 import com.chessman.domain.model.AppThemeMode
 import com.chessman.domain.model.BoardTheme
+import com.chessman.domain.model.ChessDifficulty
 import com.chessman.domain.model.GameMode
+import com.chessman.domain.model.PieceColor
 import com.chessman.domain.model.PieceTheme
 import com.chessman.domain.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +50,20 @@ class DataStoreAppSettingsRepository @Inject constructor(
                 it.name.equals(lastGameModeRaw?.trim(), ignoreCase = true)
             } ?: defaults.lastSelectedGameMode
 
+            val lastAiDifficulty = ChessDifficulty.entries.firstOrNull {
+                it.name.equals(prefs[KEY_AI_DIFFICULTY]?.trim(), ignoreCase = true)
+            } ?: defaults.lastAiDifficulty
+
+            val lastAiHumanColor = PieceColor.entries.firstOrNull {
+                it.name.equals(prefs[KEY_AI_HUMAN_COLOR]?.trim(), ignoreCase = true)
+            } ?: defaults.lastAiHumanColor
+
+            val lastAiTimeControlMinutes = when (val storedMinutes = prefs[KEY_AI_TIME_MINUTES]) {
+                null -> defaults.lastAiTimeControlMinutes
+                AI_TIME_UNLIMITED_SENTINEL -> null
+                else -> storedMinutes.takeIf { it > 0 } ?: defaults.lastAiTimeControlMinutes
+            }
+
             AppSettings(
                 themeMode = AppThemeMode.fromStored(prefs[KEY_THEME_OVERRIDE]),
                 language = AppLanguage.fromStored(prefs[KEY_LANGUAGE]),
@@ -57,6 +74,9 @@ class DataStoreAppSettingsRepository @Inject constructor(
                 legalMoveHintsEnabled = prefs[KEY_LEGAL_MOVE_HINTS_ENABLED]
                     ?: defaults.legalMoveHintsEnabled,
                 lastSelectedGameMode = lastGameMode,
+                lastAiDifficulty = lastAiDifficulty,
+                lastAiHumanColor = lastAiHumanColor,
+                lastAiTimeControlMinutes = lastAiTimeControlMinutes,
             )
         }
 
@@ -112,6 +132,18 @@ class DataStoreAppSettingsRepository @Inject constructor(
         }
     }
 
+    override suspend fun setAiSetupPreferences(
+        difficulty: ChessDifficulty,
+        humanColor: PieceColor,
+        timeControlMinutes: Int?,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[KEY_AI_DIFFICULTY] = difficulty.name
+            prefs[KEY_AI_HUMAN_COLOR] = humanColor.name
+            prefs[KEY_AI_TIME_MINUTES] = timeControlMinutes?.takeIf { it > 0 } ?: AI_TIME_UNLIMITED_SENTINEL
+        }
+    }
+
     override suspend fun resetSettings() {
         dataStore.edit { prefs ->
             prefs.remove(KEY_THEME_OVERRIDE)
@@ -122,6 +154,9 @@ class DataStoreAppSettingsRepository @Inject constructor(
             prefs.remove(KEY_COORDINATES_ENABLED)
             prefs.remove(KEY_LEGAL_MOVE_HINTS_ENABLED)
             prefs.remove(KEY_LAST_GAME_MODE)
+            prefs.remove(KEY_AI_DIFFICULTY)
+            prefs.remove(KEY_AI_HUMAN_COLOR)
+            prefs.remove(KEY_AI_TIME_MINUTES)
         }
     }
 
@@ -135,5 +170,9 @@ class DataStoreAppSettingsRepository @Inject constructor(
         val KEY_COORDINATES_ENABLED = booleanPreferencesKey("settings_coordinates_enabled")
         val KEY_LEGAL_MOVE_HINTS_ENABLED = booleanPreferencesKey("settings_legal_move_hints_enabled")
         val KEY_LAST_GAME_MODE = stringPreferencesKey("settings_last_selected_game_mode")
+        val KEY_AI_DIFFICULTY = stringPreferencesKey("settings_ai_difficulty")
+        val KEY_AI_HUMAN_COLOR = stringPreferencesKey("settings_ai_human_color")
+        val KEY_AI_TIME_MINUTES = intPreferencesKey("settings_ai_time_minutes")
+        const val AI_TIME_UNLIMITED_SENTINEL: Int = -1
     }
 }

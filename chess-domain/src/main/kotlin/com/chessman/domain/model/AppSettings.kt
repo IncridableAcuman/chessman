@@ -77,4 +77,11 @@ data class AppSettings(
     val coordinatesEnabled: Boolean = true,
     val legalMoveHintsEnabled: Boolean = true,
     val lastSelectedGameMode: GameMode = GameMode.LOCAL_MULTIPLAYER,
-)
+    val lastAiDifficulty: ChessDifficulty = ChessDifficulty.MEDIUM,
+    val lastAiHumanColor: PieceColor = PieceColor.WHITE,
+    val lastAiTimeControlMinutes: Int? = DEFAULT_AI_TIME_CONTROL_MINUTES,
+) {
+    companion object {
+        const val DEFAULT_AI_TIME_CONTROL_MINUTES: Int = 10
+    }
+}

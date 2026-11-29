@@ -38,6 +38,7 @@ sealed interface HomeEffect {
         val timeControl: TimeControlOption = TimeControlOption.UNLIMITED,
     ) : HomeEffect
 
+    data object NavigateToAiSetup : HomeEffect
     data object NavigateToLogin : HomeEffect
     data object NavigateToOnboarding : HomeEffect
 }
@@ -78,6 +79,12 @@ class HomeViewModel @Inject constructor(
 
     fun selectTimeControl(option: TimeControlOption) {
         selectedTimeControl.value = option
+    }
+
+    fun openAiSetup() {
+        viewModelScope.launch {
+            _effects.emit(HomeEffect.NavigateToAiSetup)
+        }
     }
 
     fun startLocalTwoPlayer() {

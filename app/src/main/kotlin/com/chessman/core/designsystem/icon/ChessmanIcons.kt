@@ -19,8 +19,10 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
@@ -30,6 +32,8 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
@@ -79,6 +83,10 @@ object ChessmanIcons {
     val Practice = Icons.Rounded.School
     val Delete = Icons.Rounded.DeleteOutline
     val Trophy = Icons.Rounded.EmojiEvents
+    val Settings = Icons.Rounded.Settings
+    val Puzzle = Icons.Rounded.Extension
+    val Hint = Icons.Rounded.Lightbulb
+    val Ai = Icons.Rounded.SmartToy
 
     /**
      * Minimal geometric crown-and-king emblem representing the Chessman brand.

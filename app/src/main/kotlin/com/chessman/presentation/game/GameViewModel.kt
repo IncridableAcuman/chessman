@@ -6,8 +6,10 @@ import com.chessman.R
 import com.chessman.core.common.TimeProvider
 import com.chessman.core.common.UiText
 import com.chessman.domain.common.DomainResult
+import com.chessman.domain.gateway.ChessEngineGateway
 import com.chessman.domain.model.AppSettings
 import com.chessman.domain.model.ChessClock
+import com.chessman.domain.model.ChessDifficulty
 import com.chessman.domain.model.ChessGame
 import com.chessman.domain.model.ChessMove
 import com.chessman.domain.model.ChessPlayer
@@ -24,6 +26,7 @@ import com.chessman.domain.rules.PgnFormatter
 import com.chessman.domain.usecase.AgreeDrawUseCase
 import com.chessman.domain.usecase.ClaimDrawUseCase
 import com.chessman.domain.usecase.CreateGameUseCase
+import com.chessman.domain.usecase.FindBestAiMoveUseCase
 import com.chessman.domain.usecase.GetLegalMovesUseCase
 import com.chessman.domain.usecase.MakeMoveUseCase
 import com.chessman.domain.usecase.RedoMoveUseCase
@@ -33,7 +36,10 @@ import com.chessman.domain.usecase.UndoMoveUseCase
 import com.chessman.presentation.game.components.MoveHistoryRowItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,6 +68,8 @@ class GameViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository,
     private val timeProvider: TimeProvider,
     private val clockTicker: GameClockTicker,
+    private val findBestAiMoveUseCase: FindBestAiMoveUseCase,
+    private val chessEngineGateway: ChessEngineGateway,
 ) : ViewModel() {
 
     private val actionMutex = Mutex()
@@ -76,6 +84,10 @@ class GameViewModel @Inject constructor(
     private var accumulatedPlayDurationMs: Long = 0L
     private var isScreenPaused: Boolean = false
     private var tickerJob: Job? = null
+    private var aiSearchJob: Job? = null
+    private var aiSearchGeneration: Long = 0L
+    private var activeAiDifficulty: ChessDifficulty? = null
+    private var activeHumanColor: PieceColor? = null
     private var latestSettings: AppSettings = AppSettings()
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -147,6 +159,7 @@ class GameViewModel @Inject constructor(
             GameUiEvent.StartNewGameFromResult -> onConfirmRestartLocked(_uiState.value.selectedTimeControl)
             GameUiEvent.ReturnHomeFromResult -> _effects.emit(GameUiEffect.NavigateBack)
             GameUiEvent.DismissActionError -> _uiState.update { it.copy(actionError = null) }
+            GameUiEvent.RetryAiMove -> onRetryAiMoveLocked()
             GameUiEvent.RetryLoad -> initializedRequest?.let { initializeGameLocked(it) }
             GameUiEvent.ScreenPaused -> onScreenPausedLocked()
             GameUiEvent.ScreenResumed -> onScreenResumedLocked()
@@ -154,10 +167,13 @@ class GameViewModel @Inject constructor(
     }
 
     private suspend fun initializeGameLocked(request: GameLaunchRequest) {
+        cancelAiSearchLocked()
         stopTickerLocked()
         activeAnchorMonotonicMs = null
         accumulatedPlayDurationMs = 0L
         selectedLegalMoves = emptyList()
+        activeAiDifficulty = null
+        activeHumanColor = null
         _uiState.update {
             it.copy(
                 isLoading = true,
@@ -171,6 +187,8 @@ class GameViewModel @Inject constructor(
                 isMoveHistorySheetVisible = false,
                 showResultDialog = false,
                 isManuallyPaused = false,
+                isAiThinking = false,
+                aiSearchFailed = false,
             )
         }
 
@@ -186,6 +204,16 @@ class GameViewModel @Inject constructor(
                         }
                     }
                     currentGame = restored
+                    if (restored.mode == GameMode.VS_AI) {
+                        val inferredHumanColor = if (restored.whitePlayer.isHuman) {
+                            PieceColor.WHITE
+                        } else {
+                            PieceColor.BLACK
+                        }
+                        activeHumanColor = inferredHumanColor
+                        activeAiDifficulty = restored.playerFor(inferredHumanColor.opposite()).difficulty
+                            ?: latestSettings.lastAiDifficulty
+                    }
                     accumulatedPlayDurationMs = estimateInitialDuration(restored)
                     val preset = TimeControlOption.fromMinutes(
                         restored.clock?.baseTimeMillis?.let { (it / 60_000L).toInt() },
@@ -198,9 +226,11 @@ class GameViewModel @Inject constructor(
                     publishGameStateLocked(
                         game = restored,
                         selectedTimeControl = preset,
+                        isBoardFlipped = restored.mode == GameMode.VS_AI && activeHumanColor == PieceColor.BLACK,
                         showResultDialog = restored.status.isTerminal,
                     )
                     syncTickerLocked()
+                    maybeScheduleAiTurnLocked()
                 }
                 is DomainResult.Failure -> {
                     currentGame = null
@@ -216,15 +246,34 @@ class GameViewModel @Inject constructor(
         }
 
         loadedFromSavedGameId = null
+        val effectiveDifficulty = if (request.mode == GameMode.VS_AI) {
+            request.aiDifficulty ?: latestSettings.lastAiDifficulty
+        } else {
+            null
+        }
+        val effectiveHumanColor = if (request.mode == GameMode.VS_AI) {
+            request.humanColor ?: latestSettings.lastAiHumanColor
+        } else {
+            null
+        }
         val effectiveTimeControl = when {
             request.timeMinutes != null -> TimeControlOption.fromMinutes(request.timeMinutes)
             request.mode == GameMode.LOCAL_PRACTICE -> TimeControlOption.UNLIMITED
+            request.mode == GameMode.VS_AI -> {
+                if (request.aiDifficulty != null || request.humanColor != null) {
+                    TimeControlOption.UNLIMITED
+                } else {
+                    TimeControlOption.fromMinutes(latestSettings.lastAiTimeControlMinutes)
+                }
+            }
             else -> TimeControlOption.TEN_MINUTES
         }
         createAndStartFreshGameLocked(
             mode = request.mode,
             timeControl = effectiveTimeControl,
             incrementSeconds = request.incrementSeconds,
+            aiDifficulty = effectiveDifficulty,
+            humanColor = effectiveHumanColor,
         )
     }
 
@@ -232,7 +281,42 @@ class GameViewModel @Inject constructor(
         mode: GameMode,
         timeControl: TimeControlOption,
         incrementSeconds: Int = timeControl.incrementSeconds,
+        aiDifficulty: ChessDifficulty? = activeAiDifficulty,
+        humanColor: PieceColor? = activeHumanColor,
     ) {
+        cancelAiSearchLocked()
+        val resolvedHumanColor = if (mode == GameMode.VS_AI) {
+            humanColor ?: PieceColor.WHITE
+        } else {
+            null
+        }
+        val resolvedDifficulty = if (mode == GameMode.VS_AI) {
+            aiDifficulty ?: ChessDifficulty.MEDIUM
+        } else {
+            null
+        }
+        activeHumanColor = resolvedHumanColor
+        activeAiDifficulty = resolvedDifficulty
+
+        val whitePlayer = if (mode == GameMode.VS_AI && resolvedHumanColor == PieceColor.BLACK) {
+            ChessPlayer.ai(color = PieceColor.WHITE, difficulty = resolvedDifficulty!!)
+        } else {
+            ChessPlayer.human(
+                id = DEFAULT_WHITE_PLAYER_ID,
+                name = DEFAULT_WHITE_PLAYER_NAME,
+                color = PieceColor.WHITE,
+            )
+        }
+        val blackPlayer = if (mode == GameMode.VS_AI && resolvedHumanColor == PieceColor.WHITE) {
+            ChessPlayer.ai(color = PieceColor.BLACK, difficulty = resolvedDifficulty!!)
+        } else {
+            ChessPlayer.human(
+                id = DEFAULT_BLACK_PLAYER_ID,
+                name = DEFAULT_BLACK_PLAYER_NAME,
+                color = PieceColor.BLACK,
+            )
+        }
+
         val clock = timeControl.minutes?.let { minutes ->
             ChessClock.minutes(minutes = minutes, incrementSeconds = incrementSeconds)
         }
@@ -240,16 +324,8 @@ class GameViewModel @Inject constructor(
         val result = createGameUseCase(
             id = UUID.randomUUID().toString(),
             mode = mode,
-            whitePlayer = ChessPlayer.human(
-                id = DEFAULT_WHITE_PLAYER_ID,
-                name = DEFAULT_WHITE_PLAYER_NAME,
-                color = PieceColor.WHITE,
-            ),
-            blackPlayer = ChessPlayer.human(
-                id = DEFAULT_BLACK_PLAYER_ID,
-                name = DEFAULT_BLACK_PLAYER_NAME,
-                color = PieceColor.BLACK,
-            ),
+            whitePlayer = whitePlayer,
+            blackPlayer = blackPlayer,
             clock = clock,
             createdAtEpochMillis = createdAt,
         )
@@ -264,6 +340,7 @@ class GameViewModel @Inject constructor(
                 publishGameStateLocked(
                     game = game,
                     selectedTimeControl = timeControl,
+                    isBoardFlipped = mode == GameMode.VS_AI && resolvedHumanColor == PieceColor.BLACK,
                     isManuallyPaused = false,
                     showResultDialog = false,
                 )
@@ -275,6 +352,7 @@ class GameViewModel @Inject constructor(
                 } catch (_: Exception) {
                     // Preference persistence failure should not block starting a local game.
                 }
+                maybeScheduleAiTurnLocked()
             }
             is DomainResult.Failure -> {
                 currentGame = null
@@ -291,6 +369,7 @@ class GameViewModel @Inject constructor(
     private suspend fun onSquareTappedLocked(square: Square) {
         if (!_uiState.value.isBoardInputEnabled) return
         val game = currentGame ?: return
+        if (!game.activePlayer.isHuman) return
         val selected = _uiState.value.selectedSquare
 
         if (selected == null) {
@@ -400,6 +479,7 @@ class GameViewModel @Inject constructor(
                 } else {
                     publishGameStateLocked(updated, selectedSquare = null)
                     syncTickerLocked()
+                    maybeScheduleAiTurnLocked()
                 }
             }
             is DomainResult.Failure -> {
@@ -416,9 +496,22 @@ class GameViewModel @Inject constructor(
     private suspend fun onUndoLocked() {
         val game = currentGame ?: return
         if (!canUndoForMode(game)) return
+
+        val wasAiTurn = game.mode == GameMode.VS_AI && (!game.activePlayer.isHuman || aiSearchJob?.isActive == true)
+        if (game.mode == GameMode.VS_AI) {
+            cancelAiSearchLocked()
+        }
+
+        val pliesToUndo = when {
+            game.mode != GameMode.VS_AI -> 1
+            wasAiTurn -> 1
+            game.moveHistory.size >= 2 -> 2
+            else -> return
+        }
+
         flushClockElapsedWithoutTimeoutLocked()
 
-        when (val result = undoMoveUseCase(game, plies = 1, timestampEpochMillis = timeProvider.currentTimeMillis())) {
+        when (val result = undoMoveUseCase(game, plies = pliesToUndo, timestampEpochMillis = timeProvider.currentTimeMillis())) {
             is DomainResult.Success -> {
                 val updated = result.value
                 currentGame = updated
@@ -442,9 +535,23 @@ class GameViewModel @Inject constructor(
     private suspend fun onRedoLocked() {
         val game = currentGame ?: return
         if (!canRedoForMode(game)) return
+        if (game.mode == GameMode.VS_AI) {
+            cancelAiSearchLocked()
+        }
+        val humanColor = activeHumanColor ?: PieceColor.WHITE
+        val pliesToRedo = if (
+            game.mode == GameMode.VS_AI &&
+            game.redoEntries.size >= 2 &&
+            game.redoEntries.last().move.piece.color == humanColor &&
+            game.redoEntries[game.redoEntries.size - 2].move.piece.color == humanColor.opposite()
+        ) {
+            2
+        } else {
+            1
+        }
         flushClockElapsedWithoutTimeoutLocked()
 
-        when (val result = redoMoveUseCase(game, plies = 1, timestampEpochMillis = timeProvider.currentTimeMillis())) {
+        when (val result = redoMoveUseCase(game, plies = pliesToRedo, timestampEpochMillis = timeProvider.currentTimeMillis())) {
             is DomainResult.Success -> {
                 val updated = result.value
                 currentGame = updated
@@ -455,6 +562,7 @@ class GameViewModel @Inject constructor(
                 } else {
                     publishGameStateLocked(updated, selectedSquare = null)
                     syncTickerLocked()
+                    maybeScheduleAiTurnLocked()
                 }
             }
             is DomainResult.Failure -> {
@@ -475,18 +583,23 @@ class GameViewModel @Inject constructor(
 
         val nextPaused = !_uiState.value.isManuallyPaused
         if (nextPaused) {
+            cancelAiSearchLocked()
             flushClockElapsedWithoutTimeoutLocked()
             currentGame = currentGame?.pauseClock(elapsedMillis = 0L, timestampEpochMillis = timeProvider.currentTimeMillis())
             activeAnchorMonotonicMs = null
             _uiState.update { it.copy(isManuallyPaused = true) }
+            clearSelectionLocked()
+            currentGame?.let { publishGameStateLocked(it) }
+            syncTickerLocked()
         } else {
             _uiState.update { it.copy(isManuallyPaused = false) }
             currentGame = currentGame?.resumeClock(timestampEpochMillis = timeProvider.currentTimeMillis())
             resetClockAnchorLocked(currentGame)
+            clearSelectionLocked()
+            currentGame?.let { publishGameStateLocked(it) }
+            syncTickerLocked()
+            maybeScheduleAiTurnLocked()
         }
-        clearSelectionLocked()
-        currentGame?.let { publishGameStateLocked(it) }
-        syncTickerLocked()
     }
 
     private suspend fun onClaimDrawLocked(claimType: DrawClaimType) {
@@ -505,6 +618,7 @@ class GameViewModel @Inject constructor(
 
     private fun openModalDialogLocked(dialogType: GameDialogType) {
         if (_uiState.value.isLoading || _uiState.value.loadError != null) return
+        cancelAiSearchLocked()
         pauseActiveClockForModalLocked()
         _uiState.update { it.copy(activeDialog = dialogType) }
         syncTickerLocked()
@@ -514,13 +628,19 @@ class GameViewModel @Inject constructor(
         val game = currentGame ?: return
         _uiState.update { it.copy(activeDialog = null) }
         if (game.status.isTerminal) return
+        cancelAiSearchLocked()
 
         flushClockElapsedWithoutTimeoutLocked()
         val activeGame = currentGame ?: return
+        val resigningColor = if (activeGame.mode == GameMode.VS_AI) {
+            activeHumanColor ?: PieceColor.WHITE
+        } else {
+            activeGame.currentPosition.activeColor
+        }
         when (
             val result = resignGameUseCase(
                 game = activeGame,
-                resigningColor = activeGame.currentPosition.activeColor,
+                resigningColor = resigningColor,
                 timestampEpochMillis = timeProvider.currentTimeMillis(),
             )
         ) {
@@ -558,6 +678,7 @@ class GameViewModel @Inject constructor(
     }
 
     private suspend fun onConfirmRestartLocked(timeControl: TimeControlOption) {
+        cancelAiSearchLocked()
         val previousSavedId = loadedFromSavedGameId
         loadedFromSavedGameId = null
         _uiState.update { it.copy(activeDialog = null, showResultDialog = false) }
@@ -569,12 +690,15 @@ class GameViewModel @Inject constructor(
             mode = mode,
             timeControl = timeControl,
             incrementSeconds = timeControl.incrementSeconds,
+            aiDifficulty = activeAiDifficulty,
+            humanColor = activeHumanColor,
         )
     }
 
     private suspend fun onRequestExitLocked() {
         val game = currentGame
         if (game == null || game.status.isTerminal || game.plyCount == 0) {
+            cancelAiSearchLocked()
             stopTickerLocked()
             _effects.emit(GameUiEffect.NavigateBack)
             return
@@ -584,6 +708,7 @@ class GameViewModel @Inject constructor(
 
     private suspend fun onConfirmSaveAndExitLocked() {
         val game = currentGame ?: return
+        cancelAiSearchLocked()
         if (game.status.isTerminal) {
             _uiState.update { it.copy(activeDialog = null) }
             _effects.emit(GameUiEffect.NavigateBack)
@@ -627,6 +752,7 @@ class GameViewModel @Inject constructor(
     }
 
     private suspend fun onConfirmDiscardAndExitLocked() {
+        cancelAiSearchLocked()
         stopTickerLocked()
         _uiState.update { it.copy(activeDialog = null) }
         _effects.emit(GameUiEffect.NavigateBack)
@@ -640,6 +766,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun onOpenMoveHistorySheetLocked() {
+        cancelAiSearchLocked()
         pauseActiveClockForModalLocked()
         _uiState.update { it.copy(isMoveHistorySheetVisible = true) }
         syncTickerLocked()
@@ -654,6 +781,7 @@ class GameViewModel @Inject constructor(
 
     private fun onScreenPausedLocked() {
         isScreenPaused = true
+        cancelAiSearchLocked()
         pauseActiveClockForModalLocked()
         syncTickerLocked()
     }
@@ -665,6 +793,7 @@ class GameViewModel @Inject constructor(
     }
 
     private suspend fun finalizeTerminalGameLocked(terminalGame: ChessGame) {
+        cancelAiSearchLocked()
         stopTickerLocked()
         activeAnchorMonotonicMs = null
         currentGame = terminalGame
@@ -726,6 +855,130 @@ class GameViewModel @Inject constructor(
         currentGame = resumed
         resetClockAnchorLocked(resumed)
         publishGameStateLocked(resumed)
+        maybeScheduleAiTurnLocked()
+    }
+
+    private fun onRetryAiMoveLocked() {
+        val game = currentGame ?: return
+        if (game.mode != GameMode.VS_AI || game.status.isTerminal || game.activePlayer.isHuman) return
+        _uiState.update { it.copy(aiSearchFailed = false, actionError = null) }
+        maybeScheduleAiTurnLocked()
+    }
+
+    private fun maybeScheduleAiTurnLocked() {
+        val game = currentGame ?: return
+        val state = _uiState.value
+        if (game.mode != GameMode.VS_AI ||
+            game.status.isTerminal ||
+            game.activePlayer.isHuman ||
+            state.isManuallyPaused ||
+            state.pendingPromotion != null ||
+            state.activeDialog != null ||
+            state.isMoveHistorySheetVisible ||
+            isScreenPaused ||
+            aiSearchJob?.isActive == true
+        ) {
+            return
+        }
+
+        val expectedGameId = game.id
+        val expectedPly = game.plyCount
+        val expectedColor = game.currentPosition.activeColor
+        val generation = ++aiSearchGeneration
+
+        _uiState.update { it.copy(isAiThinking = true, aiSearchFailed = false) }
+        aiSearchJob = viewModelScope.launch {
+            val result = findBestAiMoveUseCase(game)
+            actionMutex.withLock {
+                if (aiSearchGeneration != generation) {
+                    return@withLock
+                }
+                aiSearchJob = null
+                val activeGame = currentGame
+                if (activeGame == null ||
+                    activeGame.id != expectedGameId ||
+                    activeGame.plyCount != expectedPly ||
+                    activeGame.currentPosition.activeColor != expectedColor ||
+                    activeGame.status.isTerminal ||
+                    _uiState.value.isManuallyPaused ||
+                    isScreenPaused
+                ) {
+                    _uiState.update { it.copy(isAiThinking = false) }
+                    return@withLock
+                }
+
+                when (result) {
+                    is DomainResult.Success -> applyAiMoveLocked(result.value.bestMoveUci)
+                    is DomainResult.Failure -> _uiState.update {
+                        it.copy(
+                            isAiThinking = false,
+                            aiSearchFailed = true,
+                            actionError = UiText.StringResource(R.string.game_error_ai_failed),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun applyAiMoveLocked(bestMoveUci: String) {
+        val timedOutGame = flushClockAndCheckTimeoutLocked()
+        if (timedOutGame != null) {
+            finalizeTerminalGameLocked(timedOutGame)
+            return
+        }
+        val game = currentGame ?: return
+        val nowEpoch = timeProvider.currentTimeMillis()
+        when (
+            val moveResult = makeMoveUseCase.byUci(
+                game = game,
+                uci = bestMoveUci,
+                timestampEpochMillis = nowEpoch,
+                elapsedMillis = 0L,
+            )
+        ) {
+            is DomainResult.Success -> {
+                val updated = moveResult.value
+                currentGame = updated
+                selectedLegalMoves = emptyList()
+                resetClockAnchorLocked(updated)
+                if (updated.status.isTerminal) {
+                    finalizeTerminalGameLocked(updated)
+                } else {
+                    publishGameStateLocked(
+                        game = updated,
+                        selectedSquare = null,
+                        isAiThinking = false,
+                        aiSearchFailed = false,
+                    )
+                    syncTickerLocked()
+                }
+            }
+            is DomainResult.Failure -> {
+                _uiState.update {
+                    it.copy(
+                        isAiThinking = false,
+                        aiSearchFailed = true,
+                        actionError = UiText.StringResource(R.string.game_error_ai_failed),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun cancelAiSearchLocked(notifyEngine: Boolean = true) {
+        aiSearchGeneration++
+        val activeJob = aiSearchJob
+        aiSearchJob = null
+        if (activeJob != null) {
+            activeJob.cancel()
+            if (notifyEngine) {
+                viewModelScope.launch {
+                    chessEngineGateway.stopSearch()
+                }
+            }
+        }
+        _uiState.update { it.copy(isAiThinking = false, aiSearchFailed = false) }
     }
 
     private fun resetClockAnchorLocked(game: ChessGame?) {
@@ -868,8 +1121,11 @@ class GameViewModel @Inject constructor(
         game: ChessGame,
         selectedSquare: Square? = _uiState.value.selectedSquare,
         selectedTimeControl: TimeControlOption = _uiState.value.selectedTimeControl,
+        isBoardFlipped: Boolean = _uiState.value.isBoardFlipped,
         isManuallyPaused: Boolean = _uiState.value.isManuallyPaused,
         showResultDialog: Boolean = _uiState.value.showResultDialog,
+        isAiThinking: Boolean = _uiState.value.isAiThinking,
+        aiSearchFailed: Boolean = _uiState.value.aiSearchFailed,
     ) {
         val lastMove = game.moveHistory.lastOrNull()
         val checkSquare = if (game.status == GameStatus.CHECK || game.status == GameStatus.CHECKMATE) {
@@ -907,6 +1163,7 @@ class GameViewModel @Inject constructor(
                 lastMoveFrom = lastMove?.from,
                 lastMoveTo = lastMove?.to,
                 checkSquare = checkSquare,
+                isBoardFlipped = isBoardFlipped,
                 showCoordinates = latestSettings.coordinatesEnabled,
                 showLegalHints = latestSettings.legalMoveHintsEnabled,
                 boardTheme = latestSettings.boardTheme,
@@ -926,16 +1183,29 @@ class GameViewModel @Inject constructor(
                 materialSummary = MaterialSummary.fromGame(game),
                 showResultDialog = showResultDialog,
                 selectedTimeControl = selectedTimeControl,
+                aiDifficulty = activeAiDifficulty,
+                humanColor = activeHumanColor,
+                isAiThinking = isAiThinking,
+                aiSearchFailed = aiSearchFailed,
             )
         }
     }
 
     private fun canUndoForMode(game: ChessGame): Boolean = when (game.mode) {
         GameMode.LOCAL_PRACTICE -> game.canUndo
-        GameMode.LOCAL_MULTIPLAYER, GameMode.VS_AI -> game.canUndo && !game.status.isTerminal
+        GameMode.LOCAL_MULTIPLAYER -> game.canUndo && !game.status.isTerminal
+        GameMode.VS_AI -> {
+            val humanColor = activeHumanColor ?: PieceColor.WHITE
+            game.canUndo &&
+                !game.status.isTerminal &&
+                game.moveHistory.any { it.piece.color == humanColor }
+        }
     }
 
-    private fun canRedoForMode(game: ChessGame): Boolean = game.canRedo && !game.status.isTerminal
+    private fun canRedoForMode(game: ChessGame): Boolean = when (game.mode) {
+        GameMode.VS_AI -> game.canRedo && !game.status.isTerminal && game.activePlayer.isHuman
+        GameMode.LOCAL_MULTIPLAYER, GameMode.LOCAL_PRACTICE -> game.canRedo && !game.status.isTerminal
+    }
 
     private fun estimateInitialDuration(game: ChessGame): Long {
         val clock = game.clock
@@ -994,6 +1264,15 @@ class GameViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         tickerJob?.cancel()
+        aiSearchGeneration++
+        val wasSearching = aiSearchJob?.isActive == true
+        aiSearchJob?.cancel()
+        aiSearchJob = null
+        if (wasSearching) {
+            CoroutineScope(NonCancellable + Dispatchers.IO).launch {
+                chessEngineGateway.stopSearch()
+            }
+        }
     }
 
     companion object {

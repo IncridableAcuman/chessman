@@ -46,6 +46,7 @@ fun PlayerInfoBar(
     capturedPieces: List<ChessPiece>,
     materialAdvantage: Int,
     modifier: Modifier = Modifier,
+    isThinking: Boolean = false,
 ) {
     val colors = ChessmanTheme.colors
     val borderColor = when {
@@ -102,6 +103,16 @@ fun PlayerInfoBar(
                                     .size(7.dp)
                                     .clip(CircleShape)
                                     .background(if (isPaused) colors.secondary else colors.primary),
+                            )
+                        }
+                        if (isThinking) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.game_ai_thinking),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

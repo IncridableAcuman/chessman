@@ -65,6 +65,7 @@ import com.chessman.core.designsystem.theme.ChessmanTheme
 import com.chessman.domain.model.GameMode
 import com.chessman.domain.model.GameStatus
 import com.chessman.domain.model.PieceColor
+import com.chessman.presentation.ai.titleRes
 import com.chessman.presentation.game.board.InteractiveBoardState
 import com.chessman.presentation.game.board.InteractiveChessBoard
 import com.chessman.presentation.game.components.AgreeDrawConfirmationDialog
@@ -328,8 +329,16 @@ private fun GameContentLayout(
         )
     }
 
-    val whiteLabel = uiState.whitePlayerCustomName ?: stringResource(R.string.player_white)
-    val blackLabel = uiState.blackPlayerCustomName ?: stringResource(R.string.player_black)
+    val whiteLabel = when {
+        uiState.mode == GameMode.VS_AI && uiState.humanColor == PieceColor.BLACK && uiState.aiDifficulty != null ->
+            stringResource(R.string.game_ai_player_name, stringResource(uiState.aiDifficulty.titleRes()))
+        else -> uiState.whitePlayerCustomName ?: stringResource(R.string.player_white)
+    }
+    val blackLabel = when {
+        uiState.mode == GameMode.VS_AI && uiState.humanColor != PieceColor.BLACK && uiState.aiDifficulty != null ->
+            stringResource(R.string.game_ai_player_name, stringResource(uiState.aiDifficulty.titleRes()))
+        else -> uiState.blackPlayerCustomName ?: stringResource(R.string.player_black)
+    }
 
     val topColor = if (uiState.isBoardFlipped) PieceColor.WHITE else PieceColor.BLACK
     val bottomColor = if (uiState.isBoardFlipped) PieceColor.BLACK else PieceColor.WHITE
@@ -451,11 +460,13 @@ private fun PlayerBarForColor(
     modifier: Modifier = Modifier,
 ) {
     val isWhite = color == PieceColor.WHITE
+    val isAiSide = uiState.mode == GameMode.VS_AI && color != (uiState.humanColor ?: PieceColor.WHITE)
     PlayerInfoBar(
         playerName = if (isWhite) whiteLabel else blackLabel,
         color = color,
         isActiveTurn = !uiState.isTerminal && uiState.activeColor == color,
         isPaused = uiState.isManuallyPaused || uiState.pendingPromotion != null || uiState.activeDialog != null,
+        isThinking = isAiSide && uiState.isAiThinking && !uiState.isTerminal && !uiState.isManuallyPaused,
         remainingMillis = if (isWhite) uiState.whiteRemainingMillis else uiState.blackRemainingMillis,
         capturedPieces = if (isWhite) {
             uiState.materialSummary.capturedByWhite
@@ -510,6 +521,15 @@ private fun ContextualGameBanners(
                     }
                 }
             }
+        }
+
+        if (uiState.aiSearchFailed && !uiState.isTerminal && uiState.mode == GameMode.VS_AI) {
+            ChessmanOutlinedButton(
+                text = stringResource(R.string.game_ai_retry_move),
+                onClick = { onEvent(GameUiEvent.RetryAiMove) },
+                leadingIcon = ChessmanIcons.Refresh,
+                modifier = Modifier.testTag("retry_ai_move_button"),
+            )
         }
 
         if (uiState.isManuallyPaused && !uiState.isTerminal) {
@@ -667,7 +687,12 @@ private fun GameDialogs(
 
     when (uiState.activeDialog) {
         GameDialogType.RESIGN -> {
-            val resigningName = if (uiState.activeColor == PieceColor.WHITE) {
+            val resignColor = if (uiState.mode == GameMode.VS_AI) {
+                uiState.humanColor ?: PieceColor.WHITE
+            } else {
+                uiState.activeColor
+            }
+            val resigningName = if (resignColor == PieceColor.WHITE) {
                 uiState.whitePlayerCustomName ?: stringResource(R.string.player_white)
             } else {
                 uiState.blackPlayerCustomName ?: stringResource(R.string.player_black)
@@ -716,6 +741,7 @@ private fun GameDialogs(
 @Composable
 private fun statusLabelFor(uiState: GameUiState): String = when {
     uiState.isManuallyPaused && !uiState.isTerminal -> stringResource(R.string.game_status_paused)
+    uiState.isAiThinking && !uiState.isTerminal -> stringResource(R.string.game_ai_thinking)
     uiState.status == GameStatus.ACTIVE -> stringResource(
         if (uiState.activeColor == PieceColor.WHITE) R.string.game_turn_white else R.string.game_turn_black,
     )

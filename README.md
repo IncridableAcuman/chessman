@@ -50,7 +50,7 @@ Exact pinned versions are maintained in [gradle/libs.versions.toml](gradle/libs.
 
 ## Licensing & Third-Party Notices
 
-- Stockfish integration (Milestone 6) is subject to the **GNU General Public License v3.0 (GPL-3.0)**. Source attribution, build scripts, and license notices will be preserved in accordance with GPL-3.0 requirements.
+- Stockfish integration (Milestone 6) uses official **Stockfish 19 (`sf_19`, commit `edb0d9db6731067ec50ce619ff372b463bc4dd5d`)** with NNUE network `nn-1a298aa575a0.nnue` (SHA-256 `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2`) under the **GNU General Public License v3.0 (GPL-3.0)**. Source attribution, CMake build scripts, and [Copying.txt](chess-engine/src/main/cpp/stockfish/Copying.txt) are preserved in `chess-engine/src/main/cpp/stockfish/`.
 
 ---
 

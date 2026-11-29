@@ -5,6 +5,8 @@ import com.chessman.core.common.TimeProvider
 import com.chessman.domain.usecase.AgreeDrawUseCase
 import com.chessman.domain.usecase.ClaimDrawUseCase
 import com.chessman.domain.usecase.CreateGameUseCase
+import com.chessman.domain.repository.LocalPlayerRepository
+import com.chessman.domain.usecase.EnsureLocalPlayerUseCase
 import com.chessman.domain.usecase.EvaluatePositionUseCase
 import com.chessman.domain.usecase.GetLegalMovesUseCase
 import com.chessman.domain.usecase.MakeMoveUseCase
@@ -52,6 +54,11 @@ object GameplayUseCaseModule {
 
     @Provides
     fun provideEvaluatePositionUseCase(): EvaluatePositionUseCase = EvaluatePositionUseCase()
+
+    @Provides
+    fun provideEnsureLocalPlayerUseCase(
+        localPlayerRepository: LocalPlayerRepository,
+    ): EnsureLocalPlayerUseCase = EnsureLocalPlayerUseCase(localPlayerRepository)
 }
 
 @Module
