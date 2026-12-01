@@ -122,16 +122,28 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.size(spacing.md))
                             Column {
                                 Text(
-                                    text = uiState.displayName.ifBlank {
-                                        stringResource(R.string.profile_default_name)
-                                    },
+                                    text = uiState.authenticatedAccount?.username
+                                        ?: uiState.displayName.ifBlank {
+                                            stringResource(R.string.profile_default_name)
+                                        },
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = colors.textPrimary,
                                 )
                                 Text(
-                                    text = stringResource(R.string.profile_local_badge),
+                                    text = if (uiState.authenticatedAccount != null) {
+                                        stringResource(
+                                            R.string.profile_authenticated_badge,
+                                            uiState.authenticatedAccount.email,
+                                        )
+                                    } else {
+                                        stringResource(R.string.profile_local_badge)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary,
+                                    color = if (uiState.authenticatedAccount != null) {
+                                        colors.primary
+                                    } else {
+                                        colors.textSecondary
+                                    },
                                 )
                             }
                         }

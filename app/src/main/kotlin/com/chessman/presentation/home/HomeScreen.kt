@@ -179,7 +179,11 @@ fun HomeScreen(
                             color = colors.primary.copy(alpha = 0.16f),
                         ) {
                             Text(
-                                text = stringResource(R.string.home_guest_badge),
+                                text = if (!uiState.authenticatedUsername.isNullOrBlank()) {
+                                    stringResource(R.string.home_authenticated_badge, uiState.authenticatedUsername)
+                                } else {
+                                    stringResource(R.string.home_guest_badge)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.primary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),

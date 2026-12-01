@@ -324,6 +324,14 @@ class EntryFlowComposeUiTest {
             override val entryState: Flow<EntrySessionState> = state
             override suspend fun setOnboardingCompleted(completed: Boolean) = Unit
             override suspend fun saveGuestSession(rememberedIdentifier: String?) = Unit
+            override suspend fun saveAuthenticatedSession(
+                token: String,
+                userId: String,
+                username: String,
+                email: String,
+                rememberedIdentifier: String?,
+                rating: Int?,
+            ) = Unit
             override suspend fun updateRememberedIdentifier(identifier: String?) = Unit
             override suspend fun setDarkThemeOverride(darkTheme: Boolean?) = Unit
             override suspend fun clearSession() = Unit

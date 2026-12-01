@@ -3,7 +3,13 @@ package com.chessman.presentation.splash
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chessman.core.auth.AuthGateway
+import com.chessman.core.auth.AuthSubmissionError
+import com.chessman.core.auth.AuthSubmissionResult
+import com.chessman.core.auth.PendingBackendAuthGateway
 import com.chessman.core.entry.EntryPreferencesRepository
+import com.chessman.core.entry.EntrySessionState
+import com.chessman.core.entry.LocalSessionType
 import com.chessman.core.entry.ResolveStartupDestinationUseCase
 import com.chessman.core.navigation.ChessmanRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +38,7 @@ sealed interface SplashEffect {
 class SplashViewModel @Inject constructor(
     private val entryPreferencesRepository: EntryPreferencesRepository,
     private val resolveStartupDestination: ResolveStartupDestinationUseCase,
+    private val authGateway: AuthGateway = PendingBackendAuthGateway(),
 ) : ViewModel() {
 
     internal var minRevealMillis: Long = DEFAULT_MIN_REVEAL_MILLIS
@@ -49,7 +56,7 @@ class SplashViewModel @Inject constructor(
         hasStarted = true
 
         viewModelScope.launch {
-            val stateDeferred = async { entryPreferencesRepository.entryState.first() }
+            val stateDeferred = async { resolveAuthenticatedEntryState(entryPreferencesRepository.entryState.first()) }
             if (minRevealMillis > 0L) {
                 delay(minRevealMillis)
             }
@@ -57,6 +64,41 @@ class SplashViewModel @Inject constructor(
             val destination = resolveStartupDestination(entryState)
             _uiState.value = SplashUiState(isResolving = false)
             _effects.emit(SplashEffect.NavigateTo(destination))
+        }
+    }
+
+    private suspend fun resolveAuthenticatedEntryState(state: EntrySessionState): EntrySessionState {
+        if (state.sessionType != LocalSessionType.AUTHENTICATED) {
+            return state
+        }
+        val token = state.authToken
+        if (token.isNullOrBlank()) {
+            entryPreferencesRepository.clearSession()
+            return state.copy(sessionType = LocalSessionType.NONE, authToken = null)
+        }
+        return when (val result = authGateway.getCurrentUser(token)) {
+            is AuthSubmissionResult.Success -> {
+                entryPreferencesRepository.saveAuthenticatedSession(
+                    token = result.session.token,
+                    userId = result.session.user.id,
+                    username = result.session.user.username,
+                    email = result.session.user.email,
+                    rating = result.session.user.rating,
+                )
+                state.copy(
+                    authenticatedUserId = result.session.user.id,
+                    authenticatedUsername = result.session.user.username,
+                    authenticatedEmail = result.session.user.email,
+                    authenticatedRating = result.session.user.rating,
+                )
+            }
+            is AuthSubmissionResult.Failure -> when (result.error) {
+                AuthSubmissionError.Unauthorized -> {
+                    entryPreferencesRepository.clearSession()
+                    state.copy(sessionType = LocalSessionType.NONE, authToken = null)
+                }
+                else -> state
+            }
         }
     }
 

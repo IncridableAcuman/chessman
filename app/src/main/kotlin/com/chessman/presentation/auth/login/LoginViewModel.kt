@@ -3,7 +3,9 @@ package com.chessman.presentation.auth.login
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chessman.R
 import com.chessman.core.auth.AuthGateway
+import com.chessman.core.auth.AuthSubmissionError
 import com.chessman.core.auth.AuthSubmissionResult
 import com.chessman.core.auth.AuthValidator
 import com.chessman.core.common.UiText
@@ -30,6 +32,7 @@ data class LoginUiState(
     val passwordError: UiText? = null,
     val isLoading: Boolean = false,
     val backendUnavailable: Boolean = false,
+    val authError: UiText? = null,
 )
 
 sealed interface LoginEffect {
@@ -65,13 +68,23 @@ class LoginViewModel @Inject constructor(
 
     fun onIdentifierChanged(value: String) {
         _uiState.update {
-            it.copy(identifier = value, identifierError = null, backendUnavailable = false)
+            it.copy(
+                identifier = value,
+                identifierError = null,
+                backendUnavailable = false,
+                authError = null,
+            )
         }
     }
 
     fun onPasswordChanged(value: String) {
         _uiState.update {
-            it.copy(password = value, passwordError = null, backendUnavailable = false)
+            it.copy(
+                password = value,
+                passwordError = null,
+                backendUnavailable = false,
+                authError = null,
+            )
         }
     }
 
@@ -100,20 +113,75 @@ class LoginViewModel @Inject constructor(
                     identifierError = identifierError,
                     passwordError = passwordError,
                     backendUnavailable = false,
+                    authError = null,
                 )
             }
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, backendUnavailable = false) }
+        _uiState.update { it.copy(isLoading = true, backendUnavailable = false, authError = null) }
         viewModelScope.launch {
             entryPreferencesRepository.updateRememberedIdentifier(
                 if (current.rememberMe) current.identifier else null,
             )
-            when (authGateway.login(current.identifier.trim(), current.password)) {
-                AuthSubmissionResult.BackendUnavailable -> {
-                    _uiState.update {
-                        it.copy(isLoading = false, backendUnavailable = true)
+            when (val result = authGateway.login(current.identifier.trim(), current.password)) {
+                is AuthSubmissionResult.Success -> {
+                    entryPreferencesRepository.saveAuthenticatedSession(
+                        token = result.session.token,
+                        userId = result.session.user.id,
+                        username = result.session.user.username,
+                        email = result.session.user.email,
+                        rememberedIdentifier = if (current.rememberMe) current.identifier.trim() else null,
+                        rating = result.session.user.rating,
+                    )
+                    _uiState.update { it.copy(isLoading = false) }
+                    _effects.emit(LoginEffect.NavigateToHome)
+                }
+                is AuthSubmissionResult.Failure -> when (result.error) {
+                    AuthSubmissionError.BackendUnavailable -> _uiState.update {
+                        it.copy(isLoading = false, backendUnavailable = true, authError = null)
+                    }
+                    AuthSubmissionError.InvalidCredentials -> _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            backendUnavailable = false,
+                            authError = UiText.StringResource(R.string.auth_error_invalid_credentials),
+                        )
+                    }
+                    AuthSubmissionError.RateLimited -> _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            backendUnavailable = false,
+                            authError = UiText.StringResource(R.string.auth_error_rate_limited),
+                        )
+                    }
+                    AuthSubmissionError.InvalidIdentifier -> _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            identifierError = UiText.StringResource(R.string.validation_identifier_required),
+                        )
+                    }
+                    AuthSubmissionError.InvalidPassword -> _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            passwordError = UiText.PluralResource(
+                                resId = R.plurals.validation_password_min_length,
+                                quantity = AuthValidator.MIN_PASSWORD_LENGTH,
+                            ),
+                        )
+                    }
+                    AuthSubmissionError.Unauthorized,
+                    AuthSubmissionError.UsernameTaken,
+                    AuthSubmissionError.EmailTaken,
+                    AuthSubmissionError.InvalidUsername,
+                    AuthSubmissionError.InvalidEmail,
+                    AuthSubmissionError.ServerError,
+                    -> _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            backendUnavailable = false,
+                            authError = UiText.StringResource(R.string.auth_error_generic),
+                        )
                     }
                 }
             }

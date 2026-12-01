@@ -77,12 +77,19 @@
     <string name="validation_password_complexity">Parolda kamida bitta harf va bitta raqam bo‘lishi kerak.</string>
     <string name="validation_confirm_password_mismatch">Parollar mos kelmadi.</string>
     <string name="validation_terms_required">Davom etish uchun Foydalanish Shartlarini qabul qiling.</string>
-    <string name="auth_backend_unavailable_title">Onlayn Autentifikatsiya Kutilmoqda</string>
-    <string name="auth_backend_unavailable_message">Server orqali kirish va ro‘yxatdan o‘tish hali ulanmagan. Ilovani mahalliy ko‘rish uchun mehmon sifatida davom eting.</string>
+    <string name="auth_backend_unavailable_title">Autentifikatsiya Serveri Mavjud Emas</string>
+    <string name="auth_backend_unavailable_message">Autentifikatsiya serveriga ulanib bo‘lmadi. Server ishlayotganini tekshiring yoki mehmon sifatida davom eting.</string>
+    <string name="auth_error_title">Autentifikatsiya Xatosi</string>
+    <string name="auth_error_invalid_credentials">Elektron pochta, foydalanuvchi nomi yoki parol noto‘g‘ri.</string>
+    <string name="auth_error_username_taken">Bu foydalanuvchi nomi allaqachon band.</string>
+    <string name="auth_error_email_taken">Bu elektron pochta bilan hisob allaqachon mavjud.</string>
+    <string name="auth_error_rate_limited">Urinishlar juda ko‘p. Birozdan so‘ng qayta urinib ko‘ring.</string>
+    <string name="auth_error_generic">Autentifikatsiyani yakunlab bo‘lmadi. Qayta urinib ko‘ring.</string>
 
     <!-- Home Placeholder -->
     <string name="home_placeholder_title">Chessman Ish Maydoni</string>
     <string name="home_guest_badge">Mehmon Seansi</string>
+    <string name="home_authenticated_badge">Hisob: %1$s</string>
     <string name="home_placeholder_heading">Taxtaga Tayyor</string>
     <string name="home_placeholder_description">Siz Chessman kirish bosqichini yakunladingiz. O‘yin jarayoni, mahalliy saqlash va Stockfish AI keyingi bosqichlarda qo‘shiladi.</string>
     <string name="home_theme_label">Mavzu Ko‘rinishi</string>
@@ -283,6 +290,7 @@
     <string name="profile_title">Profil</string>
     <string name="profile_default_name">Chessman o‘yinchisi</string>
     <string name="profile_local_badge">Mahalliy o‘yinchi</string>
+    <string name="profile_authenticated_badge">Hisob · %1$s</string>
     <string name="profile_display_name_label">Ko‘rsatiladigan ism</string>
     <string name="profile_save_button">Ismni saqlash</string>
     <string name="profile_saved_message">Profil yangilandi</string>

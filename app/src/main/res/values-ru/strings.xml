@@ -77,12 +77,19 @@
     <string name="validation_password_complexity">Пароль должен содержать хотя бы одну букву и одну цифру.</string>
     <string name="validation_confirm_password_mismatch">Пароли не совпадают.</string>
     <string name="validation_terms_required">Примите Условия использования, чтобы продолжить.</string>
-    <string name="auth_backend_unavailable_title">Серверная авторизация в разработке</string>
-    <string name="auth_backend_unavailable_message">Вход и регистрация через сервер ещё не подключены. Используйте гостевой режим для локального знакомства с приложением.</string>
+    <string name="auth_backend_unavailable_title">Сервер авторизации недоступен</string>
+    <string name="auth_backend_unavailable_message">Не удалось подключиться к серверу аутентификации. Проверьте, запущен ли сервер, или продолжите как гость.</string>
+    <string name="auth_error_title">Ошибка входа</string>
+    <string name="auth_error_invalid_credentials">Неверный адрес эл. почты, имя пользователя или пароль.</string>
+    <string name="auth_error_username_taken">Это имя пользователя уже занято.</string>
+    <string name="auth_error_email_taken">Аккаунт с такой электронной почтой уже существует.</string>
+    <string name="auth_error_rate_limited">Слишком много попыток входа. Попробуйте позже.</string>
+    <string name="auth_error_generic">Не удалось завершить аутентификацию. Попробуйте ещё раз.</string>
 
     <!-- Home Placeholder -->
     <string name="home_placeholder_title">Пространство Chessman</string>
     <string name="home_guest_badge">Гостевой режим</string>
+    <string name="home_authenticated_badge">Аккаунт: %1$s</string>
     <string name="home_placeholder_heading">Всё готово к партии</string>
     <string name="home_placeholder_description">Вы завершили начальную настройку Chessman. Игровой экран, локальное хранение и движок Stockfish появятся в следующих этапах.</string>
     <string name="home_theme_label">Предпросмотр темы</string>
@@ -283,6 +290,7 @@
     <string name="profile_title">Профиль</string>
     <string name="profile_default_name">Игрок Chessman</string>
     <string name="profile_local_badge">Локальный игрок</string>
+    <string name="profile_authenticated_badge">Аккаунт · %1$s</string>
     <string name="profile_display_name_label">Отображаемое имя</string>
     <string name="profile_save_button">Сохранить имя</string>
     <string name="profile_saved_message">Профиль обновлён</string>

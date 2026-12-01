@@ -10,7 +10,8 @@ class ResolveStartupDestinationUseCase @Inject constructor() {
 
     operator fun invoke(state: EntrySessionState): ChessmanRoute = when {
         !state.onboardingCompleted -> ChessmanRoute.Onboarding
-        state.sessionType == LocalSessionType.GUEST -> ChessmanRoute.Home
+        state.sessionType == LocalSessionType.GUEST ||
+            state.sessionType == LocalSessionType.AUTHENTICATED -> ChessmanRoute.Home
         else -> ChessmanRoute.Login
     }
 }

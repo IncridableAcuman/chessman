@@ -77,12 +77,19 @@
     <string name="validation_password_complexity">Password must include at least one letter and one digit.</string>
     <string name="validation_confirm_password_mismatch">Passwords do not match.</string>
     <string name="validation_terms_required">Please accept the Terms of Service to continue.</string>
-    <string name="auth_backend_unavailable_title">Online Authentication Pending</string>
-    <string name="auth_backend_unavailable_message">Backend sign-in and account registration are not connected yet. Continue as a guest to preview the app locally.</string>
+    <string name="auth_backend_unavailable_title">Authentication Server Unreachable</string>
+    <string name="auth_backend_unavailable_message">Could not reach the authentication server. Check that the backend is running, or continue as a guest locally.</string>
+    <string name="auth_error_title">Authentication Failed</string>
+    <string name="auth_error_invalid_credentials">Invalid email/username or password.</string>
+    <string name="auth_error_username_taken">This username is already taken.</string>
+    <string name="auth_error_email_taken">An account with this email already exists.</string>
+    <string name="auth_error_rate_limited">Too many authentication attempts. Please try again shortly.</string>
+    <string name="auth_error_generic">Could not complete authentication. Please try again.</string>
 
     <!-- Home Placeholder (Milestone 3 boundary) -->
     <string name="home_placeholder_title">Chessman Workspace</string>
     <string name="home_guest_badge">Guest Session</string>
+    <string name="home_authenticated_badge">Account: %1$s</string>
     <string name="home_placeholder_heading">Ready for the Board</string>
     <string name="home_placeholder_description">You have completed the Chessman entry flow. Gameplay, local persistence, and Stockfish AI arrive in upcoming milestones.</string>
     <string name="home_theme_label">Theme Preview</string>
@@ -283,6 +290,7 @@
     <string name="profile_title">Profile</string>
     <string name="profile_default_name">Chessman Player</string>
     <string name="profile_local_badge">Local player</string>
+    <string name="profile_authenticated_badge">Signed in · %1$s</string>
     <string name="profile_display_name_label">Display name</string>
     <string name="profile_save_button">Save name</string>
     <string name="profile_saved_message">Profile updated</string>

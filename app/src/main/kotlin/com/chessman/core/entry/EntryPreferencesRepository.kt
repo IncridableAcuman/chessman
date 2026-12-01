@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -16,6 +17,7 @@ import javax.inject.Singleton
 enum class LocalSessionType {
     NONE,
     GUEST,
+    AUTHENTICATED,
 }
 
 data class EntrySessionState(
@@ -23,17 +25,30 @@ data class EntrySessionState(
     val sessionType: LocalSessionType = LocalSessionType.NONE,
     val rememberedIdentifier: String? = null,
     val darkThemeOverride: Boolean? = null,
+    val authToken: String? = null,
+    val authenticatedUserId: String? = null,
+    val authenticatedUsername: String? = null,
+    val authenticatedEmail: String? = null,
+    val authenticatedRating: Int? = null,
 )
 
 /**
- * Lightweight preference abstraction for Milestone 3 entry flow state
- * (onboarding completion, guest session, remembered identifier, and theme preview toggle).
+ * Lightweight preference abstraction for entry flow state
+ * (onboarding completion, guest/authenticated session, remembered identifier, and theme preview toggle).
  */
 interface EntryPreferencesRepository {
     val entryState: Flow<EntrySessionState>
 
     suspend fun setOnboardingCompleted(completed: Boolean)
     suspend fun saveGuestSession(rememberedIdentifier: String? = null)
+    suspend fun saveAuthenticatedSession(
+        token: String,
+        userId: String,
+        username: String,
+        email: String,
+        rememberedIdentifier: String? = null,
+        rating: Int? = null,
+    )
     suspend fun updateRememberedIdentifier(identifier: String?)
     suspend fun setDarkThemeOverride(darkTheme: Boolean?)
     suspend fun clearSession()
@@ -66,6 +81,11 @@ class DataStoreEntryPreferencesRepository @Inject constructor(
             sessionType = sessionType,
             rememberedIdentifier = prefs[KEY_REMEMBERED_IDENTIFIER],
             darkThemeOverride = themeOverride,
+            authToken = prefs[KEY_AUTH_TOKEN],
+            authenticatedUserId = prefs[KEY_AUTH_USER_ID],
+            authenticatedUsername = prefs[KEY_AUTH_USERNAME],
+            authenticatedEmail = prefs[KEY_AUTH_EMAIL],
+            authenticatedRating = prefs[KEY_AUTH_RATING],
         )
     }
 
@@ -79,6 +99,37 @@ class DataStoreEntryPreferencesRepository @Inject constructor(
         dataStore.edit { prefs ->
             prefs[KEY_ONBOARDING_COMPLETED] = true
             prefs[KEY_SESSION_TYPE] = LocalSessionType.GUEST.name
+            prefs.remove(KEY_AUTH_TOKEN)
+            prefs.remove(KEY_AUTH_USER_ID)
+            prefs.remove(KEY_AUTH_USERNAME)
+            prefs.remove(KEY_AUTH_EMAIL)
+            prefs.remove(KEY_AUTH_RATING)
+            if (rememberedIdentifier != null) {
+                prefs[KEY_REMEMBERED_IDENTIFIER] = rememberedIdentifier
+            }
+        }
+    }
+
+    override suspend fun saveAuthenticatedSession(
+        token: String,
+        userId: String,
+        username: String,
+        email: String,
+        rememberedIdentifier: String?,
+        rating: Int?,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[KEY_ONBOARDING_COMPLETED] = true
+            prefs[KEY_SESSION_TYPE] = LocalSessionType.AUTHENTICATED.name
+            prefs[KEY_AUTH_TOKEN] = token
+            prefs[KEY_AUTH_USER_ID] = userId
+            prefs[KEY_AUTH_USERNAME] = username
+            prefs[KEY_AUTH_EMAIL] = email
+            if (rating != null) {
+                prefs[KEY_AUTH_RATING] = rating
+            } else {
+                prefs.remove(KEY_AUTH_RATING)
+            }
             if (rememberedIdentifier != null) {
                 prefs[KEY_REMEMBERED_IDENTIFIER] = rememberedIdentifier
             }
@@ -108,6 +159,11 @@ class DataStoreEntryPreferencesRepository @Inject constructor(
     override suspend fun clearSession() {
         dataStore.edit { prefs ->
             prefs[KEY_SESSION_TYPE] = LocalSessionType.NONE.name
+            prefs.remove(KEY_AUTH_TOKEN)
+            prefs.remove(KEY_AUTH_USER_ID)
+            prefs.remove(KEY_AUTH_USERNAME)
+            prefs.remove(KEY_AUTH_EMAIL)
+            prefs.remove(KEY_AUTH_RATING)
         }
     }
 
@@ -116,5 +172,10 @@ class DataStoreEntryPreferencesRepository @Inject constructor(
         val KEY_SESSION_TYPE = stringPreferencesKey("entry_session_type")
         val KEY_REMEMBERED_IDENTIFIER = stringPreferencesKey("entry_remembered_identifier")
         val KEY_THEME_OVERRIDE = stringPreferencesKey("entry_theme_override")
+        val KEY_AUTH_TOKEN = stringPreferencesKey("entry_auth_token")
+        val KEY_AUTH_USER_ID = stringPreferencesKey("entry_auth_user_id")
+        val KEY_AUTH_USERNAME = stringPreferencesKey("entry_auth_username")
+        val KEY_AUTH_EMAIL = stringPreferencesKey("entry_auth_email")
+        val KEY_AUTH_RATING = intPreferencesKey("entry_auth_rating")
     }
 }

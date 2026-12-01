@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chessman.R
 import com.chessman.core.common.TimeProvider
+import com.chessman.core.entry.EntryPreferencesRepository
+import com.chessman.core.entry.LocalSessionType
 import com.chessman.domain.common.DomainResult
 import com.chessman.domain.model.LocalPlayerProfile
 import com.chessman.domain.model.PlayerStatistics
@@ -21,9 +23,17 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @Immutable
+data class AuthenticatedAccountInfo(
+    val username: String,
+    val email: String,
+    val rating: Int? = null,
+)
+
+@Immutable
 data class ProfileUiState(
     val displayName: String = "",
     val statistics: PlayerStatistics = PlayerStatistics(),
+    val authenticatedAccount: AuthenticatedAccountInfo? = null,
     val isLoading: Boolean = true,
     val nameErrorRes: Int? = null,
     val isNameSaved: Boolean = false,
@@ -36,6 +46,7 @@ class ProfileViewModel @Inject constructor(
     private val playerStatisticsRepository: PlayerStatisticsRepository,
     private val ensureLocalPlayer: EnsureLocalPlayerUseCase,
     private val timeProvider: TimeProvider,
+    private val entryPreferencesRepository: EntryPreferencesRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -74,6 +85,25 @@ class ProfileViewModel @Inject constructor(
             playerStatisticsRepository.observeStatistics().collect { result ->
                 if (result is DomainResult.Success) {
                     _uiState.update { it.copy(statistics = result.value) }
+                }
+            }
+        }
+        if (entryPreferencesRepository != null) {
+            viewModelScope.launch {
+                entryPreferencesRepository.entryState.collect { entry ->
+                    val account = if (
+                        entry.sessionType == LocalSessionType.AUTHENTICATED &&
+                        !entry.authenticatedUsername.isNullOrBlank()
+                    ) {
+                        AuthenticatedAccountInfo(
+                            username = entry.authenticatedUsername,
+                            email = entry.authenticatedEmail.orEmpty(),
+                            rating = entry.authenticatedRating,
+                        )
+                    } else {
+                        null
+                    }
+                    _uiState.update { it.copy(authenticatedAccount = account) }
                 }
             }
         }

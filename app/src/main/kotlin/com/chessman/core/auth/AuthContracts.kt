@@ -6,31 +6,62 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Backend-ready authentication contract for Milestone 3 presentation flows.
- * Real network authentication is deferred to a later backend milestone.
+ * Backend authentication contract for Chessman entry and session flows.
  */
 interface AuthGateway {
     suspend fun login(identifier: String, password: String): AuthSubmissionResult
     suspend fun register(username: String, email: String, password: String): AuthSubmissionResult
+    suspend fun getCurrentUser(token: String): AuthSubmissionResult =
+        AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+    suspend fun logout(token: String) = Unit
+}
+
+data class AuthenticatedUser(
+    val id: String,
+    val username: String,
+    val email: String,
+    val rating: Int,
+    val createdAt: String,
+)
+
+data class AuthenticatedSession(
+    val token: String,
+    val user: AuthenticatedUser,
+)
+
+sealed interface AuthSubmissionError {
+    data object InvalidCredentials : AuthSubmissionError
+    data object Unauthorized : AuthSubmissionError
+    data object RateLimited : AuthSubmissionError
+    data object UsernameTaken : AuthSubmissionError
+    data object EmailTaken : AuthSubmissionError
+    data object InvalidUsername : AuthSubmissionError
+    data object InvalidEmail : AuthSubmissionError
+    data object InvalidPassword : AuthSubmissionError
+    data object InvalidIdentifier : AuthSubmissionError
+    data object BackendUnavailable : AuthSubmissionError
+    data object ServerError : AuthSubmissionError
 }
 
 sealed interface AuthSubmissionResult {
-    data object BackendUnavailable : AuthSubmissionResult
+    data class Success(val session: AuthenticatedSession) : AuthSubmissionResult
+    data class Failure(val error: AuthSubmissionError) : AuthSubmissionResult
 }
 
 /**
- * Honest Milestone 3 implementation that never fabricates JWT tokens or hardcoded credentials.
+ * Fallback stub gateway used in isolated tests/previews when no backend is wired.
  */
 @Singleton
 class PendingBackendAuthGateway @Inject constructor() : AuthGateway {
     override suspend fun login(identifier: String, password: String): AuthSubmissionResult =
-        AuthSubmissionResult.BackendUnavailable
+        AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
 
     override suspend fun register(
         username: String,
         email: String,
         password: String,
-    ): AuthSubmissionResult = AuthSubmissionResult.BackendUnavailable
+    ): AuthSubmissionResult = AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
 }
 
 /**

@@ -3,7 +3,10 @@ package com.chessman.presentation.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chessman.core.auth.AuthGateway
+import com.chessman.core.auth.PendingBackendAuthGateway
 import com.chessman.core.entry.EntryPreferencesRepository
+import com.chessman.core.entry.LocalSessionType
 import com.chessman.domain.common.DomainResult
 import com.chessman.domain.model.AppSettings
 import com.chessman.domain.model.GameMode
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -29,6 +33,7 @@ data class HomeUiState(
     val selectedTimeControl: TimeControlOption = TimeControlOption.TEN_MINUTES,
     val savedGames: List<SavedGameSummary> = emptyList(),
     val appSettings: AppSettings = AppSettings(),
+    val authenticatedUsername: String? = null,
 )
 
 sealed interface HomeEffect {
@@ -48,6 +53,7 @@ class HomeViewModel @Inject constructor(
     private val entryPreferencesRepository: EntryPreferencesRepository,
     private val savedGameRepository: SavedGameRepository,
     private val appSettingsRepository: AppSettingsRepository,
+    private val authGateway: AuthGateway = PendingBackendAuthGateway(),
 ) : ViewModel() {
 
     private val selectedTimeControl = MutableStateFlow(TimeControlOption.TEN_MINUTES)
@@ -62,11 +68,17 @@ class HomeViewModel @Inject constructor(
             is DomainResult.Success -> savedResult.value
             is DomainResult.Failure -> emptyList()
         }
+        val activeUsername = if (entryState.sessionType == LocalSessionType.AUTHENTICATED) {
+            entryState.authenticatedUsername
+        } else {
+            null
+        }
         HomeUiState(
             darkThemeOverride = entryState.darkThemeOverride,
             selectedTimeControl = timeControl,
             savedGames = savedGames,
             appSettings = settings,
+            authenticatedUsername = activeUsername,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -137,6 +149,10 @@ class HomeViewModel @Inject constructor(
 
     fun signOutToLogin() {
         viewModelScope.launch {
+            val token = entryPreferencesRepository.entryState.first().authToken
+            if (!token.isNullOrBlank()) {
+                authGateway.logout(token)
+            }
             entryPreferencesRepository.clearSession()
             _effects.emit(HomeEffect.NavigateToLogin)
         }
@@ -144,6 +160,10 @@ class HomeViewModel @Inject constructor(
 
     fun replayOnboarding() {
         viewModelScope.launch {
+            val token = entryPreferencesRepository.entryState.first().authToken
+            if (!token.isNullOrBlank()) {
+                authGateway.logout(token)
+            }
             entryPreferencesRepository.clearSession()
             entryPreferencesRepository.setOnboardingCompleted(false)
             _effects.emit(HomeEffect.NavigateToOnboarding)

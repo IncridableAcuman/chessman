@@ -260,6 +260,14 @@ fun RegisterScreen(
                     )
                 }
 
+                if (uiState.authError != null) {
+                    Spacer(modifier = Modifier.height(spacing.lg))
+                    ChessmanErrorState(
+                        title = stringResource(R.string.auth_error_title),
+                        message = uiState.authError.asString(),
+                    )
+                }
+
                 if (uiState.backendUnavailable) {
                     Spacer(modifier = Modifier.height(spacing.lg))
                     ChessmanErrorState(

@@ -1,0 +1,16 @@
+{
+  "name": "chessman-auth-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chessman authentication backend backed by Neon PostgreSQL",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "test": "node --test test/auth.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.16.0"
+  }
+}

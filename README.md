@@ -12,12 +12,13 @@
 - **Local Two-Player & Local Practice:** Pass-and-play and untimed practice board with full FIDE legal move generation, castling, en passant, promotion/underpromotion, threefold/fivefold repetition, 50/75-move rules, insufficient material, SAN move history, monotonic chess clocks, pause/resume, resign, draw claim/agreement, and audio cues.
 - **Save, Restore & Match History:** Atomic Room persistence for unfinished games (lossless move/clock/redo restoration), completed match history with PGN and board thumbnails, result filtering, and history clearing.
 - **Offline Tactical Puzzles:** Curated tactical positions (`PuzzleCatalog`) with legal-move enforcement, opponent replies, hints, session completion indicators, and persistent puzzle solve/streak statistics.
-- **Profile & Statistics:** Editable local player profile (`local_player`), rating/peak rating display, and derived W/L/D/win-rate metrics.
+- **Authentication & Neon PostgreSQL Backend:** Node.js auth service (`backend/`) backed by Neon PostgreSQL (`users` & `auth_sessions` tables, `scrypt` password hashing, HMAC-SHA256 JWT tokens, session validation/revocation, password change, rate limiting) integrated into the Android app via `RemoteAuthGateway`, alongside offline Guest Mode.
+- **Profile & Statistics:** Editable local player profile (`local_player`), signed-in account display, rating/peak rating display, and derived W/L/D/win-rate metrics.
 - **Design System & Localization:** Dark & Light Material 3 themes, 5 board themes, 3 piece visual styles, coordinate/hint/sound toggles, and full **English (`en`)**, **Uzbek (`uz`)**, and **Russian (`ru`)** localization.
 
 ### Future Scope (Post-MVP)
 - Interactive Chess Lessons module (`Lesson` entity and curriculum).
-- Backend authentication & online multiplayer (currently `PendingBackendAuthGateway` surfaces an honest offline notice and Guest Mode; no fake tokens or credentials exist).
+- Online real-time multiplayer & matchmaking over the authenticated backend.
 - Full Match History move-by-move PGN replay viewer & PGN file export.
 
 ---
@@ -107,9 +108,24 @@ The repository intentionally contains **no signing keystore or credentials**. To
 
 ---
 
+### Authentication Backend (Neon PostgreSQL)
+1. Configure `backend/.env` (copy from `backend/.env.example`) with your Neon `DATABASE_URL` and `JWT_SECRET` (at least 32 characters).
+2. Install dependencies, apply the schema to Neon DB, run tests, and start the server:
+   ```bash
+   cd backend
+   npm install
+   npm run migrate
+   npm test
+   npm start
+   ```
+3. The Android debug build defaults `AUTH_BASE_URL` to `http://10.0.2.2:3000` (Android emulator host). Override it via Gradle property if needed:
+   ```bash
+   ./gradlew :app:installDebug -PCHESSMAN_AUTH_BASE_URL=https://your-auth-host.example
+   ```
+
 ## Known Limitations
 
-- **Online Auth & Multiplayer:** Login and Registration UI validate inputs locally and delegate to `PendingBackendAuthGateway`, which honestly reports that online authentication is pending backend integration; Guest Mode is the primary MVP session path.
+- **Online Multiplayer:** Authentication against Neon PostgreSQL is live, while real-time online multiplayer matchmaking is planned post-MVP; Guest Mode remains available for fully offline play.
 - **Interactive Lessons:** Deferred to a post-MVP milestone.
 - **Match History Replay / PGN Export:** Match History displays outcomes, players, timestamps, and final board thumbnails; step-by-step PGN scrubbing/sharing is planned post-MVP.
 - **Puzzle Scope:** Offline `PuzzleCatalog` ships 6 verified tactical puzzles; puzzle completion badges (`PuzzleSessionProgress`) are session-scoped while aggregate solved count and streaks persist in Room (`PlayerStatisticsEntity`).

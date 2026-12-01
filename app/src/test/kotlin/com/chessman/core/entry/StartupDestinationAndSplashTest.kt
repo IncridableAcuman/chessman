@@ -1,6 +1,11 @@
 package com.chessman.core.entry
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.chessman.core.auth.AuthGateway
+import com.chessman.core.auth.AuthSubmissionError
+import com.chessman.core.auth.AuthSubmissionResult
+import com.chessman.core.auth.AuthenticatedSession
+import com.chessman.core.auth.AuthenticatedUser
 import com.chessman.core.navigation.ChessmanRoute
 import com.chessman.presentation.splash.SplashEffect
 import com.chessman.presentation.splash.SplashViewModel
@@ -41,6 +46,31 @@ internal class FakeEntryPreferencesRepository(
             onboardingCompleted = true,
             sessionType = LocalSessionType.GUEST,
             rememberedIdentifier = rememberedIdentifier ?: state.value.rememberedIdentifier,
+            authToken = null,
+            authenticatedUserId = null,
+            authenticatedUsername = null,
+            authenticatedEmail = null,
+            authenticatedRating = null,
+        )
+    }
+
+    override suspend fun saveAuthenticatedSession(
+        token: String,
+        userId: String,
+        username: String,
+        email: String,
+        rememberedIdentifier: String?,
+        rating: Int?,
+    ) {
+        state.value = state.value.copy(
+            onboardingCompleted = true,
+            sessionType = LocalSessionType.AUTHENTICATED,
+            authToken = token,
+            authenticatedUserId = userId,
+            authenticatedUsername = username,
+            authenticatedEmail = email,
+            authenticatedRating = rating,
+            rememberedIdentifier = rememberedIdentifier ?: state.value.rememberedIdentifier,
         )
     }
 
@@ -55,7 +85,14 @@ internal class FakeEntryPreferencesRepository(
     }
 
     override suspend fun clearSession() {
-        state.value = state.value.copy(sessionType = LocalSessionType.NONE)
+        state.value = state.value.copy(
+            sessionType = LocalSessionType.NONE,
+            authToken = null,
+            authenticatedUserId = null,
+            authenticatedUsername = null,
+            authenticatedEmail = null,
+            authenticatedRating = null,
+        )
     }
 }
 
@@ -92,6 +129,10 @@ class StartupDestinationAndSplashTest {
         assertEquals(
             ChessmanRoute.Home,
             resolver(EntrySessionState(onboardingCompleted = true, sessionType = LocalSessionType.GUEST)),
+        )
+        assertEquals(
+            ChessmanRoute.Home,
+            resolver(EntrySessionState(onboardingCompleted = true, sessionType = LocalSessionType.AUTHENTICATED)),
         )
     }
 
@@ -174,5 +215,103 @@ class StartupDestinationAndSplashTest {
         val cleared = repository.entryState.first()
         assertEquals(LocalSessionType.NONE, cleared.sessionType)
         assertTrue(cleared.onboardingCompleted)
+
+        repository.saveAuthenticatedSession(
+            token = "jwt-token-123",
+            userId = "user-uuid-1",
+            username = "grandmaster_uz",
+            email = "gm@chessman.app",
+            rememberedIdentifier = "gm@chessman.app",
+        )
+        val authed = repository.entryState.first()
+        assertEquals(LocalSessionType.AUTHENTICATED, authed.sessionType)
+        assertEquals("jwt-token-123", authed.authToken)
+        assertEquals("user-uuid-1", authed.authenticatedUserId)
+        assertEquals("grandmaster_uz", authed.authenticatedUsername)
+        assertEquals("gm@chessman.app", authed.authenticatedEmail)
+
+        repository.clearSession()
+        val afterLogout = repository.entryState.first()
+        assertEquals(LocalSessionType.NONE, afterLogout.sessionType)
+        assertNull(afterLogout.authToken)
+        assertNull(afterLogout.authenticatedUsername)
+        assertNull(afterLogout.authenticatedRating)
+    }
+
+    @Test
+    fun `splash viewModel validates authenticated session with backend`() = runTest(testDispatcher) {
+        val validRepo = FakeEntryPreferencesRepository(
+            EntrySessionState(
+                onboardingCompleted = true,
+                sessionType = LocalSessionType.AUTHENTICATED,
+                authToken = "active-jwt",
+                authenticatedUserId = "u-1",
+                authenticatedUsername = "old_name",
+                authenticatedEmail = "old@chessman.app",
+            ),
+        )
+        val refreshingGateway = object : AuthGateway {
+            override suspend fun login(identifier: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+            override suspend fun register(username: String, email: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+            override suspend fun getCurrentUser(token: String) = AuthSubmissionResult.Success(
+                AuthenticatedSession(
+                    token = token,
+                    user = AuthenticatedUser(
+                        id = "u-1",
+                        username = "gm_refreshed",
+                        email = "gm@chessman.app",
+                        rating = 1450,
+                        createdAt = "2026-12-01T00:00:00Z",
+                    ),
+                ),
+            )
+        }
+        val validVm = SplashViewModel(validRepo, ResolveStartupDestinationUseCase(), refreshingGateway).apply {
+            minRevealMillis = 0L
+        }
+        val validEmitted = mutableListOf<SplashEffect>()
+        val validJob = launch { validVm.effects.collect { validEmitted.add(it) } }
+        validVm.startResolution()
+        advanceUntilIdle()
+        assertEquals(listOf(SplashEffect.NavigateTo(ChessmanRoute.Home)), validEmitted)
+        assertEquals("gm_refreshed", validRepo.entryState.first().authenticatedUsername)
+        assertEquals(1450, validRepo.entryState.first().authenticatedRating)
+        validJob.cancel()
+
+        // Revoked / expired token clears session and routes to Login.
+        val revokedRepo = FakeEntryPreferencesRepository(
+            EntrySessionState(
+                onboardingCompleted = true,
+                sessionType = LocalSessionType.AUTHENTICATED,
+                authToken = "revoked-jwt",
+                authenticatedUserId = "u-1",
+                authenticatedUsername = "gm_refreshed",
+            ),
+        )
+        val revokingGateway = object : AuthGateway {
+            override suspend fun login(identifier: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+            override suspend fun register(username: String, email: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+            override suspend fun getCurrentUser(token: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.Unauthorized)
+        }
+        val revokedVm = SplashViewModel(revokedRepo, ResolveStartupDestinationUseCase(), revokingGateway).apply {
+            minRevealMillis = 0L
+        }
+        val revokedEmitted = mutableListOf<SplashEffect>()
+        val revokedJob = launch { revokedVm.effects.collect { revokedEmitted.add(it) } }
+        revokedVm.startResolution()
+        advanceUntilIdle()
+        assertEquals(listOf(SplashEffect.NavigateTo(ChessmanRoute.Login)), revokedEmitted)
+        assertEquals(LocalSessionType.NONE, revokedRepo.entryState.first().sessionType)
+        assertNull(revokedRepo.entryState.first().authToken)
+        revokedJob.cancel()
     }
 }

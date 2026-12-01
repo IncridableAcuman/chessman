@@ -1,5 +1,8 @@
 package com.chessman.presentation.home
 
+import com.chessman.core.auth.AuthGateway
+import com.chessman.core.auth.AuthSubmissionError
+import com.chessman.core.auth.AuthSubmissionResult
 import com.chessman.core.entry.EntrySessionState
 import com.chessman.core.entry.FakeEntryPreferencesRepository
 import com.chessman.core.entry.LocalSessionType
@@ -121,6 +124,49 @@ class HomeViewModelTest {
 
         collectJob.cancel()
         effectsJob.cancel()
+    }
+
+    @Test
+    fun `home viewModel exposes authenticated username and revokes token on sign out`() = runTest(testDispatcher) {
+        val entryRepo = FakeEntryPreferencesRepository(
+            EntrySessionState(
+                onboardingCompleted = true,
+                sessionType = LocalSessionType.AUTHENTICATED,
+                authToken = "token-xyz",
+                authenticatedUserId = "u-1",
+                authenticatedUsername = "uz_chess",
+                authenticatedEmail = "uz@chessman.app",
+            ),
+        )
+        var loggedOutToken: String? = null
+        val authGateway = object : AuthGateway {
+            override suspend fun login(identifier: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+            override suspend fun register(username: String, email: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.BackendUnavailable)
+
+            override suspend fun logout(token: String) {
+                loggedOutToken = token
+            }
+        }
+        val vm = HomeViewModel(
+            entryPreferencesRepository = entryRepo,
+            savedGameRepository = StubSavedGameRepository(emptyList()),
+            appSettingsRepository = StubSettingsRepository(),
+            authGateway = authGateway,
+        )
+        val collectJob = launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+
+        assertEquals("uz_chess", vm.uiState.value.authenticatedUsername)
+
+        vm.signOutToLogin()
+        advanceUntilIdle()
+
+        assertEquals("token-xyz", loggedOutToken)
+        assertEquals(LocalSessionType.NONE, entryRepo.entryState.first().sessionType)
+        collectJob.cancel()
     }
 
     private class StubSavedGameRepository(initial: List<SavedGameSummary>) : SavedGameRepository {

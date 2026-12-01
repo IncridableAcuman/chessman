@@ -1,7 +1,12 @@
 package com.chessman.presentation
 
 import com.chessman.R
+import com.chessman.core.auth.AuthGateway
+import com.chessman.core.auth.AuthSubmissionError
+import com.chessman.core.auth.AuthSubmissionResult
 import com.chessman.core.auth.AuthValidator
+import com.chessman.core.auth.AuthenticatedSession
+import com.chessman.core.auth.AuthenticatedUser
 import com.chessman.core.auth.PendingBackendAuthGateway
 import com.chessman.core.common.UiText
 import com.chessman.core.entry.FakeEntryPreferencesRepository
@@ -186,4 +191,130 @@ class EntryViewModelsTest {
         assertNull(AuthValidator.validateTermsAccepted(true))
         assertNotNull(AuthValidator.validateTermsAccepted(false))
     }
+
+    @Test
+    fun `login success persists authenticated session and navigates home`() = runTest(testDispatcher) {
+        val repo = FakeEntryPreferencesRepository()
+        val fakeGateway = object : AuthGateway {
+            override suspend fun login(identifier: String, password: String) =
+                AuthSubmissionResult.Success(
+                    AuthenticatedSession(
+                        token = "token-abc",
+                        user = AuthenticatedUser(
+                            id = "uuid-1",
+                            username = "magnus_fan",
+                            email = "magnus@chessman.app",
+                            rating = 1200,
+                            createdAt = "2026-12-01T00:00:00Z",
+                        ),
+                    ),
+                )
+
+            override suspend fun register(username: String, email: String, password: String) =
+                error("unused")
+        }
+        val vm = LoginViewModel(fakeGateway, repo)
+        val effects = mutableListOf<LoginEffect>()
+        val job = launch { vm.effects.collect { effects.add(it) } }
+        advanceUntilIdle()
+
+        vm.onIdentifierChanged("magnus_fan")
+        vm.onPasswordChanged("Chess1234")
+        vm.onRememberMeChanged(true)
+        vm.onSubmitLogin()
+        advanceUntilIdle()
+
+        val state = repo.entryState.first()
+        assertEquals(LocalSessionType.AUTHENTICATED, state.sessionType)
+        assertEquals("token-abc", state.authToken)
+        assertEquals("magnus_fan", state.authenticatedUsername)
+        assertEquals("magnus@chessman.app", state.authenticatedEmail)
+        assertEquals(listOf(LoginEffect.NavigateToHome), effects)
+        assertFalse(vm.uiState.value.isLoading)
+        assertNull(vm.uiState.value.authError)
+        job.cancel()
+    }
+
+    @Test
+    fun `login invalid credentials displays localized error`() = runTest(testDispatcher) {
+        val repo = FakeEntryPreferencesRepository()
+        val fakeGateway = object : AuthGateway {
+            override suspend fun login(identifier: String, password: String) =
+                AuthSubmissionResult.Failure(AuthSubmissionError.InvalidCredentials)
+
+            override suspend fun register(username: String, email: String, password: String) =
+                error("unused")
+        }
+        val vm = LoginViewModel(fakeGateway, repo)
+        advanceUntilIdle()
+
+        vm.onIdentifierChanged("magnus_fan")
+        vm.onPasswordChanged("WrongPass1")
+        vm.onSubmitLogin()
+        advanceUntilIdle()
+
+        assertEquals(
+            UiText.StringResource(R.string.auth_error_invalid_credentials),
+            vm.uiState.value.authError,
+        )
+        assertFalse(vm.uiState.value.backendUnavailable)
+        assertEquals(LocalSessionType.NONE, repo.entryState.first().sessionType)
+    }
+
+    @Test
+    fun `registration success saves authenticated session and duplicate conflicts map to field errors`() =
+        runTest(testDispatcher) {
+            val repo = FakeEntryPreferencesRepository()
+            var nextResult: AuthSubmissionResult = AuthSubmissionResult.Failure(AuthSubmissionError.UsernameTaken)
+            val fakeGateway = object : AuthGateway {
+                override suspend fun login(identifier: String, password: String) = error("unused")
+                override suspend fun register(username: String, email: String, password: String) = nextResult
+            }
+            val vm = RegisterViewModel(fakeGateway, repo)
+            val effects = mutableListOf<RegisterEffect>()
+            val job = launch { vm.effects.collect { effects.add(it) } }
+
+            vm.onUsernameChanged("chess_player_01")
+            vm.onEmailChanged("player@chessman.app")
+            vm.onPasswordChanged("Chess2026")
+            vm.onConfirmPasswordChanged("Chess2026")
+            vm.onTermsAcceptedChanged(true)
+
+            vm.onSubmitRegister()
+            advanceUntilIdle()
+            assertEquals(
+                UiText.StringResource(R.string.auth_error_username_taken),
+                vm.uiState.value.usernameError,
+            )
+
+            nextResult = AuthSubmissionResult.Failure(AuthSubmissionError.EmailTaken)
+            vm.onSubmitRegister()
+            advanceUntilIdle()
+            assertEquals(
+                UiText.StringResource(R.string.auth_error_email_taken),
+                vm.uiState.value.emailError,
+            )
+
+            nextResult = AuthSubmissionResult.Success(
+                AuthenticatedSession(
+                    token = "reg-token-999",
+                    user = AuthenticatedUser(
+                        id = "uuid-2",
+                        username = "chess_player_01",
+                        email = "player@chessman.app",
+                        rating = 1200,
+                        createdAt = "2026-12-01T00:00:00Z",
+                    ),
+                ),
+            )
+            vm.onSubmitRegister()
+            advanceUntilIdle()
+
+            val state = repo.entryState.first()
+            assertEquals(LocalSessionType.AUTHENTICATED, state.sessionType)
+            assertEquals("reg-token-999", state.authToken)
+            assertEquals("chess_player_01", state.authenticatedUsername)
+            assertEquals(listOf(RegisterEffect.NavigateToHome), effects)
+            job.cancel()
+        }
 }
